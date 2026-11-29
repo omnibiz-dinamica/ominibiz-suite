@@ -249,3 +249,23 @@ export function collectTechnicalContext(extra?: Record<string, unknown>): Record
     ...(extra ?? {}),
   };
 }
+
+/**
+ * 29/11/2026 (ticket 345) — apagar um anexo enviado por engano.
+ * O backend (support_delete_attachment) só deixa quem o enviou ou o Super Admin,
+ * apaga o registo e regista "Anexo removido" na timeline. Depois tiramos o
+ * arquivo do storage (best-effort: sem o registo ele já não aparece).
+ */
+export async function deleteSupportAttachment(attachmentId: string): Promise<void> {
+  const { data, error } = await (supabase as any).rpc("support_delete_attachment", {
+    _attachment_id: attachmentId,
+  });
+  if (error) throw error;
+  const path = typeof data === "string" ? data : null;
+  if (path) {
+    await supabase.storage
+      .from(SUPPORT_BUCKET)
+      .remove([path])
+      .catch(() => {});
+  }
+}

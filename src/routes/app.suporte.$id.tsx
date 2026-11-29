@@ -21,6 +21,7 @@ import {
   RotateCcw,
   Copy,
   Download,
+  Trash2,
   ExternalLink,
   FileText,
   ImageIcon,
@@ -52,6 +53,7 @@ import {
   updatePriority,
   updateStatus,
   uploadAttachment,
+  deleteSupportAttachment,
 } from "@/lib/support/tickets";
 import {
   DESTINATION_EMOJI,
@@ -65,6 +67,7 @@ import { invalidateSupportTicket } from "@/lib/cache/support";
 import { useRealtimeInvalidate } from "@/lib/realtime/subscribe";
 import { canArchiveTicketNow, canClaimTicket, canCloseTicketNow } from "@/lib/support/close-permission";
 import { tr } from "@/i18n";
+import { Dialog, DialogContent, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/app/suporte/$id")({
   component: () => (
@@ -119,6 +122,7 @@ type EventRow = {
 
 type AttachmentRow = {
   id: string;
+  uploaded_by: string | null;
   storage_path: string;
   file_name: string;
   mime_type: string;
@@ -133,6 +137,15 @@ type RequesterInfo = {
   company_id: string;
   company_name: string | null;
 };
+
+/** Ticket 345 — mensagem legível para os erros do support_delete_attachment. */
+function friendlyAttachmentError(e: unknown): string {
+  const msg = String((e as { message?: string })?.message ?? e ?? "");
+  if (msg.includes("not_authorized")) return "só quem enviou o anexo o pode apagar.";
+  if (msg.includes("attachment_not_found")) return "o anexo já não existe.";
+  if (msg.includes("support_delete_attachment")) return "a função ainda não foi instalada no banco.";
+  return msg;
+}
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -272,7 +285,7 @@ function SupportDetailPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("support_ticket_attachments")
-        .select("id, storage_path, file_name, mime_type, size_bytes, created_at")
+        .select("id, uploaded_by, storage_path, file_name, mime_type, size_bytes, created_at")
         .eq("ticket_id", id)
         .order("created_at", { ascending: true });
       if (error) throw error;
@@ -476,6 +489,20 @@ function SupportDetailPage() {
     },
     onError: (e) => toast.error("Erro no upload: " + (e as Error).message),
   });
+
+  // Ticket 345 — apagar anexo enviado por engano (quem enviou ou Super Admin).
+  const [attachmentToDelete, setAttachmentToDelete] = useState<AttachmentRow | null>(null);
+  const deleteAttachmentMut = useMutation({
+    mutationFn: async (att: AttachmentRow) => deleteSupportAttachment(att.id),
+    onSuccess: () => {
+      setAttachmentToDelete(null);
+      invalidateSupportTicket(qc, id);
+      qc.invalidateQueries({ queryKey: ["support-ticket-events", id] });
+      toast.success(tr("Anexo apagado."));
+    },
+    onError: (e) => toast.error(tr("Não foi possível apagar o anexo: ") + friendlyAttachmentError(e)),
+  });
+  const canDeleteAttachment = (a: AttachmentRow) => isSuperAdmin || (!!user?.id && a.uploaded_by === user.id);
 
   async function openAttachment(path: string) {
     try {
@@ -973,6 +1000,18 @@ function SupportDetailPage() {
                   >
                     <Download className="h-3 w-3" />
                   </button>
+                  {canDeleteAttachment(a) && (
+                    <button
+                      type="button"
+                      onClick={() => setAttachmentToDelete(a)}
+                      className="rounded p-0.5 text-muted-foreground hover:text-destructive"
+                      title={tr("Apagar anexo")}
+                      aria-label={tr("Apagar anexo")}
+                      data-testid="support-attachment-delete"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -1039,6 +1078,33 @@ function SupportDetailPage() {
           </Button>
         )}
       </aside>
+
+      <Dialog open={!!attachmentToDelete} onOpenChange={(v) => !v && !deleteAttachmentMut.isPending && setAttachmentToDelete(null)}>
+        <DialogContent size="sm">
+          <ModalHeader
+            icon={Trash2}
+            title={tr("Apagar anexo?")}
+            description={tr("O arquivo deixa de aparecer no ticket para todos. Fica registado na timeline que foi removido.")}
+          />
+          <ModalBody>
+            <p className="break-all text-sm font-medium">{attachmentToDelete?.file_name}</p>
+          </ModalBody>
+          <ModalFooter>
+            <Button variant="outline" disabled={deleteAttachmentMut.isPending} onClick={() => setAttachmentToDelete(null)}>
+              {tr("Cancelar")}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={deleteAttachmentMut.isPending}
+              data-testid="support-attachment-delete-confirm"
+              onClick={() => attachmentToDelete && deleteAttachmentMut.mutate(attachmentToDelete)}
+            >
+              {deleteAttachmentMut.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+              {tr("Apagar")}
+            </Button>
+          </ModalFooter>
+        </DialogContent>
+      </Dialog>
 
       <ReopenTicketDialog
         open={reopenOpen}

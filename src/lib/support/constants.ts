@@ -103,6 +103,7 @@ export const EVENT_TYPE_LABEL: Record<string, string> = {
   priority_changed: "Prioridade alterada",
   assignee_changed: "Responsável alterado",
   attachment_added: "Anexo enviado",
+  attachment_deleted: "Anexo removido",
   ticket_reopened: "Ticket reaberto",
   employee_ticket_created: "Ticket aberto pelo funcionário",
   manager_ticket_opened: "Ticket aberto pelo gestor",
