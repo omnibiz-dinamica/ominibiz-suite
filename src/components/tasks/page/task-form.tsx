@@ -1345,11 +1345,14 @@ export function TaskForm({
               if (error) {
                 submittingRef.current = false;
                 setLoading(false);
+                // Não guarda o "empurrar" para uma próxima tentativa sem novo aviso.
+                pushMovesRef.current = [];
                 toast.error(error.message);
                 return;
               }
               // 23/11/2026: tarefa criada → empurra as seguintes do mesmo dia (se o gestor escolheu).
-              if (!initial && pushMovesRef.current.length > 0) {
+              // 29/11/2026: o mesmo ao editar o horário de uma tarefa.
+              if (pushMovesRef.current.length > 0) {
                 const moves = pushMovesRef.current;
                 pushMovesRef.current = [];
                 try {
@@ -1357,7 +1360,7 @@ export function TaskForm({
                   toast.success(tt("{{n}} tarefa(s) seguinte(s) passada(s) para depois.", { n: moved }));
                 } catch (pushError) {
                   toast.warning(
-                    tt("Tarefa criada, mas não foi possível mudar o horário das seguintes: {{msg}}", {
+                    tt(initial ? "Tarefa gravada, mas não foi possível mudar o horário das seguintes: {{msg}}" : "Tarefa criada, mas não foi possível mudar o horário das seguintes: {{msg}}", {
                       msg: (pushError as Error)?.message ?? "",
                     }),
                     { duration: 15000 },
@@ -2134,7 +2137,8 @@ export function TaskForm({
             >
               Voltar e ajustar
             </AlertDialogCancel>
-            {!initial && !recurrence.enabled && !pushPlans && (
+            {/* 29/11/2026: também na edição (só esta ocorrência; a série nunca muda). */}
+            {!recurrence.enabled && !pushPlans && (
               <Button
                 type="button"
                 variant="outline"
@@ -2150,7 +2154,10 @@ export function TaskForm({
                     const plans: { assigneeId: string; name: string; plan: PushPlan }[] = [];
                     for (const [assigneeId, proposal] of byAssignee) {
                       const dateKey = wallISOToDateInput(proposal.start);
-                      const dayTasks = await fetchPushDayTasks(companyId, assigneeId, dateKey);
+                      // Na edição, a própria tarefa não conta como "seguinte" a empurrar.
+                      const dayTasks = (await fetchPushDayTasks(companyId, assigneeId, dateKey)).filter(
+                        (t) => t.id !== initial?.id,
+                      );
                       const member = members.find((m) => m.id === assigneeId);
                       plans.push({
                         assigneeId,
@@ -2186,7 +2193,7 @@ export function TaskForm({
                   (document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit();
                 }}
               >
-                {tt("Empurrar e criar")}
+                {initial ? tt("Empurrar e gravar") : tt("Empurrar e criar")}
               </AlertDialogAction>
             ) : (
               <AlertDialogAction
@@ -2198,7 +2205,7 @@ export function TaskForm({
                   (document.getElementById(formId) as HTMLFormElement | null)?.requestSubmit();
                 }}
               >
-                Criar mesmo assim
+                {initial ? tt("Gravar mesmo assim") : tt("Criar mesmo assim")}
               </AlertDialogAction>
             )}
           </AlertDialogFooter>

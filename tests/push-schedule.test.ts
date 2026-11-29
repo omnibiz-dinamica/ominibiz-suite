@@ -48,10 +48,16 @@ describe("Empurrar as seguintes (mesmo funcionário, mesmo dia)", () => {
     expect(p.moves).toEqual([]);
   });
 
-  test("formulário: botão só na criação sem recorrência; aplica depois de criar", () => {
+  test("formulário: botão na criação e na edição (sem recorrência); aplica depois de gravar", () => {
     const form = readFileSync("src/components/tasks/page/task-form.tsx", "utf8");
     expect(form).toContain('data-testid="push-schedule-preview"');
-    expect(form).toContain("{!initial && !recurrence.enabled && !pushPlans && (");
+    // 29/11/2026: também ao editar o horário (só a ocorrência; a série nunca muda).
+    expect(form).toContain("{!recurrence.enabled && !pushPlans && (");
+    expect(form).not.toContain("{!initial && !recurrence.enabled && !pushPlans && (");
+    // A própria tarefa editada não é empurrada.
+    expect(form).toMatch(/fetchPushDayTasks\(companyId, assigneeId, dateKey\)\)\.filter\(\s*\(t\) => t\.id !== initial\?\.id/);
+    expect(form).toContain("if (pushMovesRef.current.length > 0) {");
+    expect(form).toContain('initial ? tt("Empurrar e gravar") : tt("Empurrar e criar")');
     expect(form.indexOf("const moved = await applyPushMoves(companyId, moves);")).toBeGreaterThan(
       form.indexOf('.from("tasks")\n                  .insert('),
     );
