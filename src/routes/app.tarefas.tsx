@@ -22,12 +22,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { addWallMinutes, isOvernightTimeRange, formatContractedMinutes } from "@/lib/tasks/contracted-hours";
-import { Plus, Check, Repeat, Trash2, Archive, FileText, ListTodo } from "lucide-react";
+import { Plus, Check, Repeat, Trash2, Archive, FileText, ListTodo, Copy } from "lucide-react";
 import { createCoalescedRefresh, showSavedTasks } from "@/lib/tasks/fresh-tasks";
 import { type TaskAction, type TaskRow, sweepAbsent, transitionTask, transitionTaskWithScheduleRequest, archiveTask, addTaskCompletionNote, isBulkArchiveEligible, isBulkDeleteEligible, type TimeEntryRow, recordNoStartReason } from "@/lib/tasks";
 
 import { TaskDocuments } from "@/components/tasks/TaskDocuments";
 import { ReassignDialog } from "@/components/tasks/ReassignDialog";
+import { ReplicateTasksDialog } from "@/components/tasks/ReplicateTasksDialog";
 import { useFormDraft } from "@/lib/form-draft";
 import { EditRecurrenceDialog } from "@/components/tasks/EditRecurrenceDialog";
 import type { RecurrenceRow } from "@/lib/tasks";
@@ -172,6 +173,8 @@ function TasksPage() {
   const [calendarGroup, setCalendarGroup] = useState<"assignee" | "client">("assignee");
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
   const [bulkAction, setBulkAction] = useState<"archive" | "delete" | null>(null);
+  // 29/11/2026 — replicar as selecionadas (outra data, horário editável, recorrência).
+  const [replicateOpen, setReplicateOpen] = useState(false);
   const [noStartTarget, setNoStartTarget] = useState<TaskRow | null>(null);
   const [noStartReason, setNoStartReason] = useState("");
 
@@ -1613,6 +1616,22 @@ function TasksPage() {
         </AlertDialogContent>
       </AlertDialog>
 
+      {isManager && currentCompanyId && user?.id && (
+        <ReplicateTasksDialog
+          open={replicateOpen}
+          onOpenChange={setReplicateOpen}
+          tasks={selectedTasks}
+          companyId={currentCompanyId}
+          userId={user.id}
+          memberName={(id) => (id ? (memberNames.get(id) ?? "—") : "—")}
+          clientName={(id) => (id ? (clientNameCache.get(id) ?? "Sem cliente") : "Sem cliente")}
+          onDone={() => {
+            setSelectedTaskIds([]);
+            qc.invalidateQueries({ queryKey: ["tasks"] });
+            qc.invalidateQueries({ queryKey: ["recurrences"] });
+          }}
+        />
+      )}
       <AlertDialog
         open={!!bulkAction}
         onOpenChange={(open) => !open && !bulkActionMut.isPending && setBulkAction(null)}
@@ -1917,6 +1936,15 @@ function TasksPage() {
       {isManager && selectedTaskIds.length > 0 && (
         <section className="flex flex-wrap items-center gap-2 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3">
           <span className="mr-auto text-sm font-medium">{selectedTaskIds.length} tarefa(s) selecionada(s)</span>
+          <Button
+            variant="outline"
+            disabled={selectedTasks.length === 0 || bulkActionMut.isPending}
+            onClick={() => setReplicateOpen(true)}
+            data-testid="bulk-replicate"
+            title="Copiar para outra data, mudar horários ou criar recorrência"
+          >
+            <Copy className="mr-2 h-4 w-4" /> Replicar selecionadas
+          </Button>
           <Button
             variant="outline"
             disabled={bulkArchiveTasks.length === 0 || bulkActionMut.isPending}
