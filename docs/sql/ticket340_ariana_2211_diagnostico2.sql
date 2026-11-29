@@ -11,7 +11,7 @@ LEFT JOIN public.tasks t ON t.id = te.task_id
 WHERE te.started_at >= '2026-11-15 12:00+01' AND te.started_at < '2026-11-16 12:00+01'
 UNION ALL
 SELECT 'AUDITORIA_PONTO', au.time_entry_id::text,
-       to_char(au.created_at AT TIME ZONE 'Europe/Brussels','DD/MM HH24:MI'), NULL, NULL, au.action, NULL,
+       to_char(au.changed_at AT TIME ZONE 'Europe/Brussels','DD/MM HH24:MI'), NULL, NULL, au.action, NULL,
        NULL, NULL, NULL, COALESCE(au.reason, '') || ' ' || COALESCE(au.changes::text, '')
 FROM a JOIN public.time_entries te ON te.user_id = a.id
 JOIN public.time_entries_audit au ON au.time_entry_id = te.id
