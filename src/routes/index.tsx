@@ -33,14 +33,19 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* 30/11/2026: no telemóvel o nome "OmniBiz" ficava por baixo do seletor de idioma.
-          Abaixo de 640px mostra só o símbolo; os botões da direita nunca encolhem. */}
+          Abaixo de 640px o seletor mostra a sigla (PT/EN/NL/FR); o nome fica sempre visível. */}
       <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5">
         <div className="flex min-w-0 items-center gap-2">
-          <img src="/logo-mark.png" alt="Dinâmica Solução" className="h-8 w-auto shrink-0" />
-          <span className="hidden truncate font-display text-xl font-semibold tracking-tight sm:inline">OmniBiz</span>
+          <img src="/logo-mark.png" alt="Dinâmica Solução" className="h-8 w-8 shrink-0 object-contain" />
+          <span className="truncate font-display text-xl font-semibold tracking-tight">OmniBiz</span>
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <LanguageSwitcher className="[&>svg]:hidden sm:[&>svg]:inline-block" />
+          <span className="sm:hidden">
+            <LanguageSwitcher compact className="[&>svg]:hidden" />
+          </span>
+          <span className="hidden sm:inline">
+            <LanguageSwitcher />
+          </span>
           <Button variant="ghost" size="icon" onClick={toggle} aria-label={t("Tema")}>
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>

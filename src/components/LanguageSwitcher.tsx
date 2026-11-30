@@ -33,7 +33,10 @@ export function LanguageProfileSync() {
   return null;
 }
 
-export function LanguageSwitcher({ className }: { className?: string }) {
+/** Sigla curta para ecrãs estreitos (30/11/2026): PT, EN, NL, FR. */
+const shortLabel = (v: string) => v.slice(0, 2).toUpperCase();
+
+export function LanguageSwitcher({ className, compact = false }: { className?: string; compact?: boolean }) {
   const { t, lang } = useT();
   const { user } = useAuth();
   return (
@@ -51,8 +54,8 @@ export function LanguageSwitcher({ className }: { className?: string }) {
         className="h-8 rounded-md border border-border bg-background px-1.5 text-sm text-foreground"
       >
         {LANGUAGES.map((l) => (
-          <option key={l.value} value={l.value} lang={l.value}>
-            {l.label}
+          <option key={l.value} value={l.value} lang={l.value} title={l.label}>
+            {compact ? shortLabel(l.value) : l.label}
           </option>
         ))}
       </select>
