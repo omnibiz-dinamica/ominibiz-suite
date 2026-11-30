@@ -32,6 +32,7 @@ import { durationFromTimes, endTimeFromDuration } from "@/lib/tasks/start-end-ti
 import { localDateToDateKey } from "@/lib/tasks/custom-recurrence";
 import { formatWallDate, formatWallTime, wallDateTimeToISO, wallInputToISO, wallISOToInput } from "@/lib/wall-clock";
 import { AlertTriangle, Repeat } from "lucide-react";
+import { applyPushMoves, planPushForConflicts, type PushDayPlan, type PushMove } from "@/lib/tasks/push-schedule";
 import { toast } from "sonner";
 
 type Priority = "baixa" | "media" | "alta" | "urgente";
@@ -67,6 +68,10 @@ export function EditRecurrenceDialog({
   const [seriesEnd, setSeriesEnd] = useState("");
   const [saving, setSaving] = useState(false);
   const [scheduleConflicts, setScheduleConflicts] = useState<TaskScheduleConflict[]>([]);
+  // 30/11/2026 — "Empurrar as seguintes" também ao editar recorrência/ocorrência.
+  const [pushPlans, setPushPlans] = useState<PushDayPlan[] | null>(null);
+  const [pushLoading, setPushLoading] = useState(false);
+  const pushMovesRef = useRef<PushMove[]>([]);
 
   interface RecurrenceEditDraft extends Record<string, unknown> {
     scope: ReassignScope;
@@ -322,10 +327,24 @@ export function EditRecurrenceDialog({
         );
         toast.success(`${n} ocorrência(s) atualizada(s)`);
       }
+      if (pushMovesRef.current.length > 0) {
+        const moves = pushMovesRef.current;
+        pushMovesRef.current = [];
+        try {
+          const moved = await applyPushMoves(recurrence.company_id, moves);
+          toast.success(`${moved} tarefa(s) seguinte(s) passada(s) para depois.`);
+        } catch (pushError) {
+          toast.warning(
+            `Recorrência gravada, mas não foi possível mudar o horário das seguintes: ${(pushError as Error)?.message ?? ""}`,
+            { duration: 15000 },
+          );
+        }
+      }
       clearDraft();
       onDone();
       onOpenChange(false);
     } catch (e) {
+      pushMovesRef.current = [];
       toast.error((e as Error).message);
     } finally {
       setSaving(false);
@@ -502,7 +521,10 @@ export function EditRecurrenceDialog({
         <AlertDialog
           open={scheduleConflicts.length > 0}
           onOpenChange={(value) => {
-            if (!value) setScheduleConflicts([]);
+            if (!value) {
+              setScheduleConflicts([]);
+              setPushPlans(null);
+            }
           }}
         >
           <AlertDialogContent>
@@ -514,7 +536,47 @@ export function EditRecurrenceDialog({
                 A alteração é permitida, mas existe conflito de horário para o responsável selecionado.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <div className="max-h-72 space-y-3 overflow-y-auto rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+            {pushPlans && (
+              <div
+                data-testid="recurrence-push-plan"
+                className="max-h-72 space-y-3 overflow-y-auto rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm"
+              >
+                {pushPlans.length === 0 && <p className="text-muted-foreground">Nada para empurrar.</p>}
+                {pushPlans.map(({ assigneeId, dateKey, plan }) => (
+                  <div key={`${assigneeId}-${dateKey}`} className="space-y-1">
+                    <p className="font-semibold text-foreground">
+                      {formatWallDate(`${dateKey}T12:00:00.000Z`)} ·{" "}
+                      {members.find((m) => m.id === assigneeId)?.full_name || "Funcionário"}
+                    </p>
+                    {plan.moves.map((m) => (
+                      <p key={m.id}>
+                        <span className="font-medium">{m.label}</span>: {formatWallTime(m.fromStart)}–{formatWallTime(m.fromEnd)} →{" "}
+                        <span className="font-semibold text-primary">
+                          {formatWallTime(m.toStart)}–{formatWallTime(m.toEnd)}
+                        </span>
+                      </p>
+                    ))}
+                    {plan.blocked.map((b) => (
+                      <p key={b.id} className="text-warning-foreground">
+                        Atenção: {b.label} ({formatWallTime(b.start)}–{formatWallTime(b.end)}):{" "}
+                        {b.reason === "started"
+                          ? "já iniciada ou com ponto — não muda"
+                          : b.reason === "past_midnight"
+                            ? "passaria da meia-noite — não muda"
+                            : "começa antes — não muda"}
+                      </p>
+                    ))}
+                  </div>
+                ))}
+                <p className="text-xs text-muted-foreground">
+                  Em cada dia com conflito, as tarefas seguintes do mesmo funcionário passam para depois, mantendo a duração.
+                  As outras séries não mudam; só essas ocorrências.
+                </p>
+              </div>
+            )}
+            <div
+              className={`max-h-72 space-y-3 overflow-y-auto rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm ${pushPlans ? "hidden" : ""}`}
+            >
               {scheduleConflicts.map((conflict, index) => (
                 <div key={`${conflict.conflicting_task_id}-${conflict.proposed_start}-${index}`} className="space-y-1">
                   <p className="font-semibold text-foreground">
@@ -532,17 +594,67 @@ export function EditRecurrenceDialog({
                 </div>
               ))}
             </div>
-            <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setScheduleConflicts([])}>Voltar e ajustar</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(event) => {
-                  event.preventDefault();
+            <AlertDialogFooter className="flex-col gap-2 sm:flex-row">
+              <AlertDialogCancel
+                onClick={() => {
                   setScheduleConflicts([]);
-                  void submit(true);
+                  setPushPlans(null);
                 }}
               >
-                Salvar mesmo assim
-              </AlertDialogAction>
+                Voltar e ajustar
+              </AlertDialogCancel>
+              {!pushPlans && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  data-testid="recurrence-push-preview"
+                  disabled={pushLoading}
+                  onClick={async () => {
+                    if (!recurrence) return;
+                    setPushLoading(true);
+                    try {
+                      setPushPlans(
+                        await planPushForConflicts(recurrence.company_id, scheduleConflicts, {
+                          excludeTaskId: fromTask?.id ?? null,
+                          excludeRecurrenceId: scope === "this" ? null : recurrence.id,
+                        }),
+                      );
+                    } catch (planError) {
+                      toast.error(`Não foi possível calcular os novos horários: ${(planError as Error)?.message ?? ""}`);
+                    } finally {
+                      setPushLoading(false);
+                    }
+                  }}
+                >
+                  {pushLoading ? "A calcular…" : "Empurrar as seguintes"}
+                </Button>
+              )}
+              {pushPlans ? (
+                <AlertDialogAction
+                  data-testid="recurrence-push-confirm"
+                  disabled={pushPlans.every((p) => p.plan.moves.length === 0)}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    pushMovesRef.current = pushPlans.flatMap((p) => p.plan.moves);
+                    setScheduleConflicts([]);
+                    setPushPlans(null);
+                    void submit(true);
+                  }}
+                >
+                  Empurrar e salvar
+                </AlertDialogAction>
+              ) : (
+                <AlertDialogAction
+                  onClick={(event) => {
+                    event.preventDefault();
+                    pushMovesRef.current = [];
+                    setScheduleConflicts([]);
+                    void submit(true);
+                  }}
+                >
+                  Salvar mesmo assim
+                </AlertDialogAction>
+              )}
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

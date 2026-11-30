@@ -80,3 +80,25 @@ describe("arrastar para um dia com tarefa no mesmo horário", () => {
     expect(slot && [hm(slot.start), hm(slot.end)]).toEqual(["00:00", "02:00"]);
   });
 });
+
+describe("30/11/2026 — empurrar ao editar recorrência", () => {
+  const dialog = readFileSync("src/components/tasks/EditRecurrenceDialog.tsx", "utf8");
+  const lib = readFileSync("src/lib/tasks/push-schedule.ts", "utf8");
+  test("botão no aviso de conflito da edição da série/ocorrência", () => {
+    expect(dialog).toContain('data-testid="recurrence-push-preview"');
+    expect(dialog).toContain('data-testid="recurrence-push-confirm"');
+    expect(dialog).toContain("Salvar mesmo assim");
+  });
+  test("ocorrências da própria série e a própria tarefa não são empurradas", () => {
+    expect(dialog).toMatch(/excludeRecurrenceId: scope === "this" \? null : recurrence\.id/);
+    expect(dialog).toContain("excludeTaskId: fromTask?.id ?? null");
+    expect(lib).toMatch(/!\(excludeRecurrenceId && r\.recurrence_id === excludeRecurrenceId\)/);
+    expect(lib).toContain("(t) => t.id !== opts.excludeTaskId");
+  });
+  test("empurra só depois de gravar; erro descarta o empurrar", () => {
+    const saveIdx = dialog.indexOf("await recurrenceUpdate(");
+    const pushIdx = dialog.indexOf("await applyPushMoves(recurrence.company_id, moves)");
+    expect(pushIdx).toBeGreaterThan(saveIdx);
+    expect(dialog).toMatch(/catch \(e\) \{\s*pushMovesRef\.current = \[\];/);
+  });
+});

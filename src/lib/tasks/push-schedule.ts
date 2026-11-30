@@ -100,22 +100,31 @@ type TaskQueryRow = {
   status: string;
   scheduled_for: string | null;
   scheduled_end: string | null;
+  recurrence_id?: string | null;
   clients?: { name: string | null } | null;
 };
 
 /** Tarefas do funcionário no dia (wall clock), com indicação de ponto registado. */
-export async function fetchPushDayTasks(companyId: string, assigneeId: string, dateKey: string): Promise<PushDayTask[]> {
+export async function fetchPushDayTasks(
+  companyId: string,
+  assigneeId: string,
+  dateKey: string,
+  /** 30/11/2026: ao editar uma série, as ocorrências dela própria não são "seguintes". */
+  excludeRecurrenceId?: string | null,
+): Promise<PushDayTask[]> {
   const { start, end } = wallDayBounds(dateKey);
   const { data, error } = await supabase
     .from("tasks")
-    .select("id, title, status, scheduled_for, scheduled_end, clients(name)")
+    .select("id, title, status, scheduled_for, scheduled_end, recurrence_id, clients(name)")
     .eq("company_id", companyId)
     .eq("assigned_to", assigneeId)
     .is("deleted_at", null)
     .gte("scheduled_for", start)
     .lt("scheduled_for", end);
   if (error) throw error;
-  const rows = ((data ?? []) as unknown as TaskQueryRow[]).filter((r) => r.scheduled_for && r.scheduled_end);
+  const rows = ((data ?? []) as unknown as TaskQueryRow[]).filter(
+    (r) => r.scheduled_for && r.scheduled_end && !(excludeRecurrenceId && r.recurrence_id === excludeRecurrenceId),
+  );
   const ids = rows.map((r) => r.id);
   const punched = new Set<string>();
   if (ids.length > 0) {
@@ -186,4 +195,39 @@ export function overlappingTasks(start: string, end: string, dayTasks: PushDayTa
   const s = ms(start);
   const e = ms(end);
   return dayTasks.filter((t) => !IGNORED.has(t.status) && ms(t.start) < e && ms(t.end) > s);
+}
+
+export type PushDayPlan = { assigneeId: string; dateKey: string; plan: PushPlan };
+
+/**
+ * 30/11/2026 — Empurrar ao editar uma recorrência: um plano por funcionário e
+ * por dia com conflito. A própria tarefa (excludeTaskId) e as ocorrências da
+ * própria série (excludeRecurrenceId) ficam de fora. Dias sem nada para mudar
+ * e sem avisos não aparecem.
+ */
+export async function planPushForConflicts(
+  companyId: string,
+  conflicts: { assignee_id: string; proposed_start: string; proposed_end: string }[],
+  opts: { excludeTaskId?: string | null; excludeRecurrenceId?: string | null } = {},
+): Promise<PushDayPlan[]> {
+  const byKey = new Map<string, { assigneeId: string; dateKey: string; start: string; end: string }>();
+  for (const c of conflicts) {
+    const dateKey = c.proposed_start.slice(0, 10);
+    const key = `${c.assignee_id}|${dateKey}`;
+    if (!byKey.has(key)) byKey.set(key, { assigneeId: c.assignee_id, dateKey, start: c.proposed_start, end: c.proposed_end });
+  }
+  const jobs = [...byKey.values()].sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+  const out: PushDayPlan[] = [];
+  for (let i = 0; i < jobs.length; i += 6) {
+    const chunk = await Promise.all(
+      jobs.slice(i, i + 6).map(async (j) => {
+        const tasks = (await fetchPushDayTasks(companyId, j.assigneeId, j.dateKey, opts.excludeRecurrenceId)).filter(
+          (t) => t.id !== opts.excludeTaskId,
+        );
+        return { assigneeId: j.assigneeId, dateKey: j.dateKey, plan: planPushSchedule(j.start, j.end, tasks, wallDayBounds(j.dateKey).end) };
+      }),
+    );
+    out.push(...chunk.filter((d) => d.plan.moves.length > 0 || d.plan.blocked.length > 0));
+  }
+  return out;
 }
