@@ -7,7 +7,11 @@
  * número, validade e nome com a ficha. Se faltar ou for diferente, propõe
  * atualizar a ficha; nada muda sem o gestor confirmar.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAuth } from "@/lib/auth";
+import { Input } from "@/components/ui/input";
+import { isPdfFile, readPayslipPdf, uploadPayslipForEmployee } from "@/lib/payslip-upload";
+import type { ParsedPayslip } from "@/lib/payslip-parser";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, Loader2, ScanSearch, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -55,10 +59,17 @@ type Analysis =
   | { state: "error"; message: string }
   | { state: "done"; reading: DocumentReading; check: DocumentCheck | null; profileUpdated?: boolean };
 
+/** Tipo especial da fila: não é anexo da ficha, vai para RH → Recibos. */
+export const PAYSLIP_CATEGORY = "payslip";
+
 type QueueItem = {
   key: string;
   file: File;
   category: string;
+  /** Só para recibos: mês/ano (sugeridos pela leitura do PDF). */
+  periodYear?: string;
+  periodMonth?: string;
+  parsed?: ParsedPayslip | null;
   saving?: boolean;
   error?: string;
   analysis?: Analysis;
@@ -72,16 +83,24 @@ export function AttachmentUploadQueue({
   visible,
   action,
   onSaved,
+  incoming,
+  onIncomingConsumed,
 }: {
   userId: string;
   companyId: string;
   visible: boolean;
   action: AttachmentAction;
   onSaved: () => void;
+  /** 02/12/2026: arquivos largados em qualquer parte da ficha do funcionário. */
+  incoming?: { files: File[]; nonce: number } | null;
+  onIncomingConsumed?: () => void;
 }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [savingAll, setSavingAll] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const consumedNonce = useRef<number | null>(null);
 
   const profileQ = useQuery({
     queryKey: ["employee-doc-fields", userId],
@@ -95,7 +114,24 @@ export function AttachmentUploadQueue({
   const patchItem = (key: string, patch: Partial<QueueItem>) =>
     setQueue((q) => q.map((it) => (it.key === key ? { ...it, ...patch } : it)));
 
-  const addFiles = (files: FileList | null) => {
+  // Recibo: lê o PDF para sugerir mês/ano (o gestor pode corrigir).
+  const preparePayslip = async (key: string, file: File) => {
+    const parsed = await readPayslipPdf(file);
+    setQueue((q) =>
+      q.map((it) =>
+        it.key === key
+          ? {
+              ...it,
+              parsed,
+              periodYear: it.periodYear || (parsed?.period_year ? String(parsed.period_year) : ""),
+              periodMonth: it.periodMonth || (parsed?.period_month ? String(parsed.period_month) : ""),
+            }
+          : it,
+      ),
+    );
+  };
+
+  const addFiles = (files: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
     const added: QueueItem[] = Array.from(files).map((file, i) => ({
       key: `${Date.now()}-${i}-${file.name}`,
@@ -103,6 +139,20 @@ export function AttachmentUploadQueue({
       category: guessCategoryFromName(file.name) ?? "other",
     }));
     setQueue((q) => [...q, ...added]);
+    for (const it of added) if (it.category === PAYSLIP_CATEGORY) void preparePayslip(it.key, it.file);
+  };
+
+  useEffect(() => {
+    if (!incoming || consumedNonce.current === incoming.nonce) return;
+    consumedNonce.current = incoming.nonce;
+    addFiles(incoming.files);
+    onIncomingConsumed?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incoming?.nonce]);
+
+  const changeCategory = (it: QueueItem, v: string) => {
+    patchItem(it.key, { category: v, analysis: undefined, error: undefined });
+    if (v === PAYSLIP_CATEGORY && it.parsed === undefined) void preparePayslip(it.key, it.file);
   };
 
   const analyze = async (it: QueueItem) => {
@@ -147,6 +197,35 @@ export function AttachmentUploadQueue({
   };
 
   const saveOne = async (it: QueueItem): Promise<boolean> => {
+    if (it.category === PAYSLIP_CATEGORY) {
+      if (!isPdfFile(it.file)) {
+        patchItem(it.key, { error: "O recibo tem de ser PDF." });
+        return false;
+      }
+      const y = Number(it.periodYear);
+      const m = Number(it.periodMonth);
+      if (!y || y < 2000 || y > 2100 || !m || m < 1 || m > 12) {
+        patchItem(it.key, { error: "Indique o mês e o ano do recibo." });
+        return false;
+      }
+      if (!user?.id) return false;
+      patchItem(it.key, { saving: true, error: undefined });
+      try {
+        await uploadPayslipForEmployee(it.file, {
+          companyId,
+          uploaderId: user.id,
+          userId,
+          periodYear: y,
+          periodMonth: m,
+          parsed: it.parsed ?? null,
+        });
+        qc.invalidateQueries({ queryKey: ["payslips"] });
+        return true;
+      } catch (err) {
+        patchItem(it.key, { saving: false, error: (err as Error).message });
+        return false;
+      }
+    }
     const pdf = isPdfAttachment({ mime_type: it.file.type, file_name: it.file.name });
     if (visible && action === "sign" && !pdf) {
       patchItem(it.key, { error: "Para assinar, o arquivo tem de ser PDF." });
@@ -201,6 +280,29 @@ export function AttachmentUploadQueue({
 
   return (
     <div className="space-y-3">
+      <div
+        data-testid="attachments-dropzone"
+        onDragOver={(e) => {
+          if (!Array.from(e.dataTransfer.types).includes("Files")) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files?.length) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setDragOver(false);
+          addFiles(e.dataTransfer.files);
+        }}
+        className={`flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-4 text-center text-sm transition-colors ${
+          dragOver ? "border-primary bg-primary/10" : "border-border"
+        }`}
+      >
+        <p className="text-muted-foreground">
+          Arraste aqui contratos, documentos ou recibos — ou
+        </p>
       <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-border bg-primary px-4 py-2 text-sm text-primary-foreground hover:opacity-90">
         <Upload className="h-4 w-4" /> Escolher arquivos
         <input
@@ -215,6 +317,7 @@ export function AttachmentUploadQueue({
           }}
         />
       </label>
+      </div>
 
       {queue.length > 0 && (
         <div className="space-y-2" data-testid="attachments-queue">
@@ -230,7 +333,7 @@ export function AttachmentUploadQueue({
                   <Select
                     value={it.category}
                     disabled={it.saving || savingAll}
-                    onValueChange={(v) => patchItem(it.key, { category: v, analysis: undefined })}
+                    onValueChange={(v) => changeCategory(it, v)}
                   >
                     <SelectTrigger className="h-8 w-[190px] text-xs">
                       <SelectValue />
@@ -241,6 +344,7 @@ export function AttachmentUploadQueue({
                           {c.l}
                         </SelectItem>
                       ))}
+                      <SelectItem value={PAYSLIP_CATEGORY}>Recibo de pagamento (RH → Recibos)</SelectItem>
                     </SelectContent>
                   </Select>
                   {canAnalyze && (
@@ -274,6 +378,32 @@ export function AttachmentUploadQueue({
                     <X className="h-4 w-4" />
                   </Button>
                 </div>
+                {it.category === PAYSLIP_CATEGORY && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="payslip-period">
+                    <span className="text-muted-foreground">Recibo de</span>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={12}
+                      placeholder="mês"
+                      className="h-8 w-20"
+                      value={it.periodMonth ?? ""}
+                      onChange={(e) => patchItem(it.key, { periodMonth: e.target.value })}
+                    />
+                    <Input
+                      type="number"
+                      min={2000}
+                      max={2100}
+                      placeholder="ano"
+                      className="h-8 w-24"
+                      value={it.periodYear ?? ""}
+                      onChange={(e) => patchItem(it.key, { periodYear: e.target.value })}
+                    />
+                    <span className="text-muted-foreground">
+                      {it.parsed === undefined ? "A ler o PDF…" : "Vai para RH → Recibos e para “Meus recibos” do funcionário."}
+                    </span>
+                  </div>
+                )}
                 {it.saving && <p className="text-xs text-muted-foreground">A gravar…</p>}
                 {it.error && <p className="text-xs text-destructive">{it.error}</p>}
                 {a?.state === "error" && <p className="text-xs text-destructive">{a.message}</p>}

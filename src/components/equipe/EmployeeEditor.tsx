@@ -76,6 +76,10 @@ export function EmployeeEditor({
   });
 
   const [tab, setTab] = useState(initialTab ?? "dados");
+  // 02/12/2026: largar arquivos em qualquer parte da ficha → abre "Anexos" com eles na lista.
+  const [droppedFiles, setDroppedFiles] = useState<{ files: File[]; nonce: number } | null>(null);
+  const [fileDragOver, setFileDragOver] = useState(false);
+  const isFileDrag = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -135,7 +139,33 @@ export function EmployeeEditor({
   };
 
   return (
-    <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
+    <Tabs
+      value={tab}
+      onValueChange={setTab}
+      className="relative flex min-h-0 flex-1 flex-col"
+      data-testid="employee-editor-dropzone"
+      onDragOver={(e) => {
+        if (!isFileDrag(e)) return;
+        e.preventDefault();
+        setFileDragOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        setFileDragOver(false);
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer?.files?.length) return;
+        e.preventDefault();
+        setFileDragOver(false);
+        setDroppedFiles({ files: Array.from(e.dataTransfer.files), nonce: Date.now() });
+        setTab("anx");
+      }}
+    >
+      {fileDragOver && (
+        <div className="pointer-events-none absolute inset-0 z-50 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-primary/10 text-sm font-medium text-primary">
+          Largue para anexar ao funcionário (contratos, documentos, recibos)
+        </div>
+      )}
       <ModalTabsBar>
         <TabsList className="grid h-auto w-full grid-cols-3 sm:grid-cols-6">
           <TabsTrigger value="dados">Dados</TabsTrigger>
@@ -172,7 +202,12 @@ export function EmployeeEditor({
           <TabFinanceiro profile={profile} onSave={save} />
         </TabsContent>
         <TabsContent value="anx" className="mt-0 space-y-4">
-          <EmployeeAttachmentsTab userId={userId} companyId={companyId} />
+          <EmployeeAttachmentsTab
+            userId={userId}
+            companyId={companyId}
+            incoming={droppedFiles}
+            onIncomingConsumed={() => setDroppedFiles(null)}
+          />
         </TabsContent>
         <TabsContent value="historico" className="mt-0 space-y-4">
           <EmployeeHistoryTab userId={userId} companyId={companyId} />

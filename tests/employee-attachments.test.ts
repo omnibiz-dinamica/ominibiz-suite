@@ -258,7 +258,7 @@ describe("telas", () => {
     const ed = read("../src/components/equipe/EmployeeEditor.tsx");
     expect(ed).not.toMatch(/value="sig"/);
     expect(ed).not.toMatch(/employee-signatures/);
-    expect(ed).toMatch(/<EmployeeAttachmentsTab /);
+    expect(ed).toMatch(/<EmployeeAttachmentsTab\s/);
     expect(ed).toMatch(/exportEmployees\(\{ companyId, profileId: userId \}\)/);
   });
   test("Histórico com sub-aba Anotações separada", () => {

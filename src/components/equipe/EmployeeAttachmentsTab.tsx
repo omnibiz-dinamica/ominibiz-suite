@@ -35,9 +35,14 @@ const attachmentsTable = () => (supabase as any).from("employee_attachments");
 export function EmployeeAttachmentsTab({
   userId,
   companyId,
+  incoming,
+  onIncomingConsumed,
 }: {
   userId: string;
   companyId: string;
+  /** 02/12/2026: arquivos largados em qualquer parte da ficha. */
+  incoming?: { files: File[]; nonce: number } | null;
+  onIncomingConsumed?: () => void;
 }) {
   const qc = useQueryClient();
   const [visible, setVisible] = useState(false);
@@ -124,6 +129,8 @@ export function EmployeeAttachmentsTab({
           visible={visible}
           action={action}
           onSaved={refresh}
+          incoming={incoming}
+          onIncomingConsumed={onIncomingConsumed}
         />
         <p className="text-xs text-muted-foreground">
           Com "Funcionário pode ver", o documento abre para ele ao entrar no sistema. Para assinar,

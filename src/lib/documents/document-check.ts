@@ -61,6 +61,8 @@ export function guessCategoryFromName(fileName: string): string | null {
   if (has(/passaporte|passport|paspoort|passeport/)) return "passport";
   if (has(/carta de conducao|conducao|rijbewijs|permis|driver|driving/)) return "driver_license";
   if (has(/\ba1\b/)) return "a1";
+  // 02/12/2026: recibo de pagamento → vai para RH → Recibos (tipo especial da fila).
+  if (has(/recibo|vencimento|payslip|pay slip|loonbrief|loonfiche|fiche de paie|bulletin de paie|salario|salaris/)) return "payslip";
   if (has(/contrato|contract|contrat/)) return "work_contract";
   if (has(/saude|health|ehic|mutuelle|ziekenfonds|sis\b/)) return "health_card";
   return null;
