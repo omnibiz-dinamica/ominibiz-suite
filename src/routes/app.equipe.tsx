@@ -186,6 +186,9 @@ function TeamPage() {
 
   const [editing, setEditing] = useState<MemberRow | null>(null);
   const [editingTab, setEditingTab] = useState<string | undefined>(undefined);
+  // 02/12/2026: largar arquivos na linha do utilizador → abre a ficha em "Anexos" com eles.
+  const [editingFiles, setEditingFiles] = useState<File[] | null>(null);
+  const [dropTargetId, setDropTargetId] = useState<string | null>(null);
   const focusSearch = Route.useSearch();
 
   // Pedidos de alteração de NIB/IBAN feitos pelos funcionários (decididos pelo gestor).
@@ -669,7 +672,12 @@ function TeamPage() {
 
       <div className="rounded-2xl border border-border bg-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-semibold">Usuários</h2>
+          <div>
+            <h2 className="font-display text-lg font-semibold">Usuários</h2>
+            <p className="hidden text-xs text-muted-foreground md:block">
+              Dica: arraste contratos, documentos ou recibos para cima de um utilizador para os anexar.
+            </p>
+          </div>
           <Button
             type="button"
             size="sm"
@@ -727,7 +735,29 @@ function TeamPage() {
             const shouldShowEmailAside = email && email !== displayName;
             return (
               <RecordHistoryMenu key={m.user_id + m.role} entityType="employee" entityId={m.user_id} title={getMemberDisplayName(m)}>
-              <li className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <li
+                data-testid="member-row-dropzone"
+                className={`flex flex-wrap items-center justify-between gap-3 py-3 transition-colors ${
+                  dropTargetId === m.user_id ? "rounded-lg bg-primary/10 outline-dashed outline-2 outline-primary" : ""
+                }`}
+                onDragOver={(e) => {
+                  if (m.role === "super_admin" || !Array.from(e.dataTransfer.types).includes("Files")) return;
+                  e.preventDefault();
+                  if (dropTargetId !== m.user_id) setDropTargetId(m.user_id);
+                }}
+                onDragLeave={(e) => {
+                  if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+                  setDropTargetId((cur) => (cur === m.user_id ? null : cur));
+                }}
+                onDrop={(e) => {
+                  if (m.role === "super_admin" || !e.dataTransfer.files?.length) return;
+                  e.preventDefault();
+                  setDropTargetId(null);
+                  setEditingFiles(Array.from(e.dataTransfer.files));
+                  setEditingTab("anx");
+                  setEditing(m);
+                }}
+              >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-medium">
                     <span className="truncate">{displayName}</span>
@@ -806,7 +836,15 @@ function TeamPage() {
         </ul>
       </div>
 
-      <Dialog open={!!editing} onOpenChange={(v) => !v && setEditing(null)}>
+      <Dialog
+        open={!!editing}
+        onOpenChange={(v) => {
+          if (!v) {
+            setEditing(null);
+            setEditingFiles(null);
+          }
+        }}
+      >
         <DialogContent size="xl">
           <ModalHeader
             icon={UserCog}
@@ -822,8 +860,10 @@ function TeamPage() {
                 currentEmail={editing.profile?.email ?? null}
                 sectorOptions={sectorOptions}
                 initialTab={editingTab}
+                initialFiles={editingFiles}
                 onDone={() => {
                   setEditing(null);
+                  setEditingFiles(null);
                   qc.invalidateQueries({ queryKey: ["team-members"] });
                 }}
               />

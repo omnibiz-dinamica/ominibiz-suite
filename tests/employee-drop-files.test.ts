@@ -31,3 +31,15 @@ describe("02/12/2026 — arrastar documentos para a ficha do funcionário", () =
     expect(upload).toContain('from("payslips")');
   });
 });
+
+describe("02/12/2026 — largar arquivos na linha do utilizador (Equipe → Usuários)", () => {
+  const page = readFileSync("src/routes/app.equipe.tsx", "utf8");
+  const editor = readFileSync("src/components/equipe/EmployeeEditor.tsx", "utf8");
+  test("linha aceita arquivos e abre a ficha em Anexos com eles", () => {
+    expect(page).toContain('data-testid="member-row-dropzone"');
+    expect(page).toMatch(/setEditingFiles\(Array\.from\(e\.dataTransfer\.files\)\);\s*setEditingTab\("anx"\);\s*setEditing\(m\);/);
+    expect(page).toContain("initialFiles={editingFiles}");
+    expect(page).toMatch(/m\.role === "super_admin" \|\| !e\.dataTransfer\.files\?\.length/);
+    expect(editor).toContain("initialFiles && initialFiles.length > 0 ? { files: initialFiles, nonce: Date.now() } : null");
+  });
+});

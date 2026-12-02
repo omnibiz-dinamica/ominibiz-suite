@@ -39,6 +39,8 @@ export interface EmployeeEditorProps {
   sectorOptions?: string[];
   /** Aba aberta ao entrar (ex.: "historico" vindo de um aviso). */
   initialTab?: string;
+  /** 02/12/2026: arquivos largados na linha do utilizador (lista Usuários). */
+  initialFiles?: File[] | null;
   onDone: () => void;
 }
 
@@ -52,6 +54,7 @@ export function EmployeeEditor({
   currentRole,
   sectorOptions = [],
   initialTab,
+  initialFiles,
   onDone,
 }: EmployeeEditorProps) {
   const qc = useQueryClient();
@@ -77,7 +80,9 @@ export function EmployeeEditor({
 
   const [tab, setTab] = useState(initialTab ?? "dados");
   // 02/12/2026: largar arquivos em qualquer parte da ficha → abre "Anexos" com eles na lista.
-  const [droppedFiles, setDroppedFiles] = useState<{ files: File[]; nonce: number } | null>(null);
+  const [droppedFiles, setDroppedFiles] = useState<{ files: File[]; nonce: number } | null>(() =>
+    initialFiles && initialFiles.length > 0 ? { files: initialFiles, nonce: Date.now() } : null,
+  );
   const [fileDragOver, setFileDragOver] = useState(false);
   const isFileDrag = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
   const [saving, setSaving] = useState(false);
