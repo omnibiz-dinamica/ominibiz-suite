@@ -43,3 +43,12 @@ describe("02/12/2026 — largar arquivos na linha do utilizador (Equipe → Usu�
     expect(editor).toContain("initialFiles && initialFiles.length > 0 ? { files: initialFiles, nonce: Date.now() } : null");
   });
 });
+
+describe("05/12/2026 — moldura de arrasto não fica presa", () => {
+  const editor = readFileSync("src/components/equipe/EmployeeEditor.tsx", "utf8");
+  test("drop na caixa dos Anexos também limpa a moldura da ficha", () => {
+    expect(editor).toContain("onDropCapture={() => setFileDragOver(false)}");
+    expect(editor).toContain('window.addEventListener("dragend", clear)');
+    expect(editor).toContain('window.addEventListener("drop", clear, true)');
+  });
+});

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ModalBody, ModalFooter, ModalTabsBar } from "@/components/ui/dialog";
@@ -85,6 +85,18 @@ export function EmployeeEditor({
   );
   const [fileDragOver, setFileDragOver] = useState(false);
   const isFileDrag = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+  // 05/12/2026: a moldura nunca fica presa — limpa quando o arrasto acaba em qualquer sítio
+  // (largado fora da ficha, Esc, ou largado na caixa dos Anexos, que não deixa o evento subir).
+  useEffect(() => {
+    if (!fileDragOver) return;
+    const clear = () => setFileDragOver(false);
+    window.addEventListener("dragend", clear);
+    window.addEventListener("drop", clear, true);
+    return () => {
+      window.removeEventListener("dragend", clear);
+      window.removeEventListener("drop", clear, true);
+    };
+  }, [fileDragOver]);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
 
@@ -149,6 +161,8 @@ export function EmployeeEditor({
       onValueChange={setTab}
       className="relative flex min-h-0 flex-1 flex-col"
       data-testid="employee-editor-dropzone"
+      // Fase de captura: corre antes da caixa dos Anexos (que faz stopPropagation no drop).
+      onDropCapture={() => setFileDragOver(false)}
       onDragOver={(e) => {
         if (!isFileDrag(e)) return;
         e.preventDefault();
