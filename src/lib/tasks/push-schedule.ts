@@ -3,7 +3,10 @@
  * Ao criar uma tarefa que se sobrepõe a outras do MESMO funcionário no MESMO dia,
  * o gestor pode passar as tarefas seguintes para depois, em cadeia, mantendo a
  * duração de cada uma (só mudam início e fim). Regras:
- *  - só tarefas que começam à mesma hora ou depois da nova tarefa;
+ *  - tarefas que começam à mesma hora ou depois da nova tarefa;
+ *  - 06/12/2026: também a que começa ANTES mas ainda está a decorrer quando a nova
+ *    começa (sobreposição): passa para depois da nova tarefa, em cadeia. Se já foi
+ *    iniciada ou tem ponto, não mexe e fica o aviso "começa antes";
  *  - pára no primeiro intervalo livre que já absorve o atraso;
  *  - tarefas iniciadas, concluídas ou com ponto NÃO mexem (ficam como aviso);
  *  - nenhuma tarefa passa da meia-noite (fica como aviso e não mexe);
@@ -72,11 +75,13 @@ export function planPushSchedule(
     const s = ms(t.start);
     const e = ms(t.end);
     if (s < ns) {
-      // Começou antes da nova tarefa e sobrepõe-se: não se empurra, só avisa.
-      if (e > ns) blocked.push({ id: t.id, label: t.label, start: t.start, end: t.end, reason: "starts_before" });
-      continue;
-    }
-    if (s >= cursor) break; // intervalo livre: o resto do dia fica igual
+      if (e <= ns) continue; // acaba antes da nova tarefa: não há conflito
+      // Começa antes e sobrepõe-se: se ainda não começou de verdade, vai para depois da nova.
+      if (!MOVABLE.has(t.status) || t.hasPunch) {
+        blocked.push({ id: t.id, label: t.label, start: t.start, end: t.end, reason: "starts_before" });
+        continue;
+      }
+    } else if (s >= cursor) break; // intervalo livre: o resto do dia fica igual
     if (!MOVABLE.has(t.status) || t.hasPunch) {
       blocked.push({ id: t.id, label: t.label, start: t.start, end: t.end, reason: "started" });
       cursor = Math.max(cursor, e);

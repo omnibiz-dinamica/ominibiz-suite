@@ -559,11 +559,9 @@ export function EditRecurrenceDialog({
                     {plan.blocked.map((b) => (
                       <p key={b.id} className="text-warning-foreground">
                         Atenção: {b.label} ({formatWallTime(b.start)}–{formatWallTime(b.end)}):{" "}
-                        {b.reason === "started"
-                          ? "já iniciada ou com ponto — não muda"
-                          : b.reason === "past_midnight"
-                            ? "passaria da meia-noite — não muda"
-                            : "começa antes — não muda"}
+                        {b.reason === "past_midnight"
+                          ? "passaria da meia-noite — não muda"
+                          : "já iniciada ou com ponto — não muda"}
                       </p>
                     ))}
                   </div>

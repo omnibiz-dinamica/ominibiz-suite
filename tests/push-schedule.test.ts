@@ -38,13 +38,33 @@ describe("Empurrar as seguintes (mesmo funcionário, mesmo dia)", () => {
     expect(p.moves.map((m) => [m.id, hm(m.toStart), hm(m.toEnd)])).toEqual([["c", "10:00", "11:00"]]);
   });
 
-  test("não passa da meia-noite; canceladas e ausentes ignoradas; começa antes só avisa", () => {
+  test("não passa da meia-noite; canceladas e ausentes ignoradas; começa antes e já iniciada só avisa", () => {
     const p = planPushSchedule(at("21:00"), at("23:30"), [
-      task("x", "20:30", "21:30"),
+      task("x", "20:30", "21:30", { status: "em_andamento" }),
       task("y", "22:00", "23:00", { status: "cancelado" }),
       task("z", "22:30", "23:30"),
     ], END);
     expect(p.blocked.map((b) => [b.id, b.reason])).toEqual([["x", "starts_before"], ["z", "past_midnight"]]);
+    expect(p.moves).toEqual([]);
+  });
+
+  test("06/12: começa antes mas sobrepõe-se → vai para depois da nova tarefa, em cadeia", () => {
+    // Nova 12:00–14:00; HappyKot 11:30–13:30 (pendente) e outra às 14:00–15:00.
+    const p = planPushSchedule(at("12:00"), at("14:00"), [
+      task("hk", "11:30", "13:30"),
+      task("n", "14:00", "15:00"),
+      task("antes", "09:00", "11:00"),
+    ], END);
+    expect(p.blocked).toEqual([]);
+    expect(p.moves.map((m) => [m.id, hm(m.toStart), hm(m.toEnd)])).toEqual([
+      ["hk", "14:00", "16:00"],
+      ["n", "16:00", "17:00"],
+    ]);
+  });
+
+  test("06/12: começa antes, já com ponto → não muda e fica o aviso", () => {
+    const p = planPushSchedule(at("12:00"), at("14:00"), [task("hk", "11:30", "13:30", { hasPunch: true })], END);
+    expect(p.blocked.map((b) => [b.id, b.reason])).toEqual([["hk", "starts_before"]]);
     expect(p.moves).toEqual([]);
   });
 

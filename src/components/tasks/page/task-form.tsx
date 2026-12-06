@@ -2096,11 +2096,9 @@ export function TaskForm({
                   {plan.blocked.map((b) => (
                     <p key={b.id} className="text-warning-foreground">
                       ⚠ {b.label} ({formatWallTime(b.start)}–{formatWallTime(b.end)}):{" "}
-                      {b.reason === "started"
-                        ? tt("já iniciada ou com ponto — não muda")
-                        : b.reason === "past_midnight"
-                          ? tt("passaria da meia-noite — não muda")
-                          : tt("começa antes da nova tarefa — não muda")}
+                      {b.reason === "past_midnight"
+                        ? tt("passaria da meia-noite — não muda")
+                        : tt("já iniciada ou com ponto — não muda")}
                     </p>
                   ))}
                 </div>

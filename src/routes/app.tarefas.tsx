@@ -1555,11 +1555,10 @@ function TasksPage() {
                 </p>
               ))}
               {moveConflict.pushPlan.blocked
-                .filter((b) => b.reason !== "starts_before")
                 .map((b) => (
                   <p key={b.id} className="text-warning-foreground">
                     ⚠ {b.label} ({formatWallTime(b.start)}–{formatWallTime(b.end)}):{" "}
-                    {b.reason === "started" ? "já iniciada ou com ponto — não muda" : "passaria da meia-noite — não muda"}
+                    {b.reason === "past_midnight" ? "passaria da meia-noite — não muda" : "já iniciada ou com ponto — não muda"}
                   </p>
                 ))}
             </div>
