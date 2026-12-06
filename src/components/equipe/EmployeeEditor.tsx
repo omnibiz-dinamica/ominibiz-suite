@@ -16,6 +16,7 @@ import { ModalSection } from "@/components/ui/dialog";
 import { EMPLOYEE_PAYMENT_TYPES, PAYMENT_TYPE_LABEL, type PaymentType } from "@/lib/compensation";
 import { lastNameLabel, splitFullName, useCompanyCountry } from "@/lib/person-name";
 import { EmployeeHistoryTab } from "@/components/equipe/EmployeeHistoryTab";
+import { EmployeeDocumentsPanel } from "@/components/equipe/EmployeeDocumentsPanel";
 import { EmployeeAttachmentsTab } from "@/components/equipe/EmployeeAttachmentsTab";
 import { ExitTasksDialog } from "@/components/equipe/ExitTasksDialog";
 import { exportEmployees } from "@/lib/employee-export";
@@ -58,7 +59,8 @@ export function EmployeeEditor({
   onDone,
 }: EmployeeEditorProps) {
   const qc = useQueryClient();
-  const { isOwner, isSuperAdmin } = useAuth();
+  const { isOwner, isSuperAdmin, isManager } = useAuth();
+  const canEditDocs = !!(isOwner || isSuperAdmin || isManager);
 
   const { data: profile, isLoading } = useQuery({
     queryKey: ["employee-profile", userId],
@@ -216,6 +218,8 @@ export function EmployeeEditor({
         </TabsContent>
         <TabsContent value="docs" className="mt-0 space-y-4">
           <TabDocs profile={profile} onSave={save} />
+          {/* 06/12/2026 SUP-352: Limosa, outros documentos e histórico (fora do formulário). */}
+          <EmployeeDocumentsPanel userId={userId} companyId={companyId} canEdit={canEditDocs} />
         </TabsContent>
         <TabsContent value="fin" className="mt-0 space-y-4">
           <TabFinanceiro profile={profile} onSave={save} />
