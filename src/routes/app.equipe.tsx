@@ -17,6 +17,8 @@ import { buildAppUrl } from "@/lib/app-url";
 import { EmployeeEditor } from "@/components/equipe/EmployeeEditor";
 import { decideEmailChangeRequest } from "@/lib/user-email";
 import { DocumentExtractionDialog } from "@/components/equipe/DocumentExtractionDialog";
+import { EmployeeDocumentsOverview } from "@/components/equipe/EmployeeDocumentsOverview";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DEFAULT_TERMINATION_GRACE_DAYS,
   exitBadgeLabel,
@@ -286,6 +288,26 @@ function TeamPage() {
   }, [focusSearch.employee, focusSearch.bank, focusSearch.tab, members]);
 
   const [exportingAll, setExportingAll] = useState(false);
+  // SUP-354: lista ou documentos; colaboradores selecionados para exportar.
+  const [usersView, setUsersView] = useState<"lista" | "documentos">("lista");
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [exportingSelected, setExportingSelected] = useState(false);
+  const exportSelected = async () => {
+    if (!currentCompanyId || selectedIds.size === 0) return;
+    setExportingSelected(true);
+    try {
+      const r = await exportEmployees({
+        companyId: currentCompanyId,
+        profileIds: [...selectedIds],
+        withAttachments: false,
+      });
+      toast.success(`Exportados ${r.employees} funcionário(s) selecionado(s).`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setExportingSelected(false);
+    }
+  };
   const [extractOpen, setExtractOpen] = useState(false);
   const exportAll = async () => {
     if (!currentCompanyId) return;
@@ -411,6 +433,10 @@ function TeamPage() {
       return memberSort === "az" ? cmp : -cmp;
     });
   }, [members, showInactive, memberSearch, memberRoleFilter, memberSort]);
+  const selectableIds = useMemo(
+    () => visibleMembers.filter((m) => m.role !== "super_admin").map((m) => m.user_id),
+    [visibleMembers],
+  );
 
   const toggleActive = useMutation({
     mutationFn: async (m: MemberRow) => {
@@ -712,15 +738,41 @@ function TeamPage() {
               Dica: arraste contratos, documentos ou recibos para cima de um utilizador para os anexar.
             </p>
           </div>
-          <Button
-            type="button"
-            size="sm"
-            variant={showInactive ? "default" : "outline"}
-            aria-pressed={showInactive}
-            onClick={() => setShowInactive((v) => !v)}
-          >
-            {showInactive ? "Lista Ativa" : "Lista Inativa"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {/* SUP-354: ver os documentos de todos (ex.: validade do A1). */}
+            <div className="inline-flex rounded-md border border-border p-0.5" role="tablist" aria-label="Vista">
+              <Button
+                type="button"
+                size="sm"
+                role="tab"
+                aria-selected={usersView === "lista"}
+                variant={usersView === "lista" ? "default" : "ghost"}
+                onClick={() => setUsersView("lista")}
+              >
+                Lista
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                role="tab"
+                aria-selected={usersView === "documentos"}
+                variant={usersView === "documentos" ? "default" : "ghost"}
+                onClick={() => setUsersView("documentos")}
+                data-testid="users-view-documents"
+              >
+                Documentos
+              </Button>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant={showInactive ? "default" : "outline"}
+              aria-pressed={showInactive}
+              onClick={() => setShowInactive((v) => !v)}
+            >
+              {showInactive ? "Lista Ativa" : "Lista Inativa"}
+            </Button>
+          </div>
         </div>
         <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_180px_220px]">
           <Input
@@ -753,6 +805,44 @@ function TeamPage() {
               {memberJobOptions.hasEmpty && <SelectItem value="__sem_cargo__">Sem cargo / função</SelectItem>}
             </SelectContent>
           </Select>
+        </div>
+        {usersView === "documentos" && currentCompanyId ? (
+          <EmployeeDocumentsOverview
+            companyId={currentCompanyId}
+            people={visibleMembers
+              .filter((m) => m.role !== "super_admin")
+              .map((m) => ({ id: m.user_id, name: getMemberDisplayName(m) }))}
+            onOpen={(id) => {
+              const member = visibleMembers.find((m) => m.user_id === id);
+              if (!member) return;
+              setEditingTab("docs");
+              setEditing(member);
+            }}
+          />
+        ) : (
+        <>
+        {/* SUP-354: selecionar colaboradores e exportar só esses (Excel com todos os dados da ficha). */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm" data-testid="members-selection-bar">
+          <label className="flex items-center gap-2">
+            <Checkbox
+              checked={selectableIds.length > 0 && selectableIds.every((id) => selectedIds.has(id))}
+              onCheckedChange={(v) => setSelectedIds(v === true ? new Set(selectableIds) : new Set())}
+              aria-label="Selecionar todos os visíveis"
+            />
+            Selecionar todos ({selectableIds.length})
+          </label>
+          {selectedIds.size > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-muted-foreground">{selectedIds.size} selecionado(s)</span>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>
+                Limpar
+              </Button>
+              <Button type="button" size="sm" disabled={exportingSelected} onClick={() => void exportSelected()} data-testid="export-selected">
+                {exportingSelected ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileSpreadsheet className="h-4 w-4" />}
+                Exportar selecionados (Excel)
+              </Button>
+            </div>
+          )}
         </div>
         <ul className="mt-4 divide-y divide-border">
           {visibleMembers.length === 0 && (
@@ -793,6 +883,22 @@ function TeamPage() {
                   setEditing(m);
                 }}
               >
+                <div className="flex min-w-0 items-start gap-3">
+                {m.role !== "super_admin" && (
+                  <Checkbox
+                    className="mt-1"
+                    checked={selectedIds.has(m.user_id)}
+                    onCheckedChange={(v) =>
+                      setSelectedIds((cur) => {
+                        const next = new Set(cur);
+                        if (v === true) next.add(m.user_id);
+                        else next.delete(m.user_id);
+                        return next;
+                      })
+                    }
+                    aria-label={`Selecionar ${displayName}`}
+                  />
+                )}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 font-medium">
                     <span className="truncate">{displayName}</span>
@@ -832,6 +938,7 @@ function TeamPage() {
                         .join(" · ")}
                     </div>
                   )}
+                </div>
                 </div>
                 {m.role !== "super_admin" && (
                   <div className="flex shrink-0 gap-1">
@@ -878,6 +985,8 @@ function TeamPage() {
             <li className="py-6 text-center text-sm text-muted-foreground">Nenhum usuário ainda.</li>
           )}
         </ul>
+        </>
+        )}
       </div>
 
       <Dialog

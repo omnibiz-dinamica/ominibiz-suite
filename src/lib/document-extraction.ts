@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { labelForCategory, type EmployeeAttachment } from "@/lib/employee-attachments";
 import { employeeExitState, type EmployeeStatusFields } from "@/lib/employee-status";
 import { safeName } from "@/lib/employee-export";
+import { activeDocValidity, VALIDITY_CATEGORIES, type OverviewDoc } from "@/lib/employee-documents-overview";
 
 export type ExtractionProfile = EmployeeStatusFields & {
   id: string;
@@ -35,6 +36,8 @@ export type ExtractionFilters = {
   uploadedTo: string;
   includeInactive: boolean;
   includeSigned: boolean;
+  /** SUP-354: só documentos válidos / só caducados (pela validade em vigor na ficha). */
+  validity: "all" | "valid" | "expired";
 };
 
 export const EMPTY_FILTERS: ExtractionFilters = {
@@ -48,6 +51,7 @@ export const EMPTY_FILTERS: ExtractionFilters = {
   uploadedTo: "",
   includeInactive: false,
   includeSigned: true,
+  validity: "all",
 };
 
 const norm = (v: string | null | undefined) =>
@@ -152,6 +156,7 @@ export function extractionIndexCsv(entries: ExtractionEntry[]): string {
 export async function loadExtractionSources(companyId: string): Promise<{
   profiles: ExtractionProfile[];
   attachments: EmployeeAttachment[];
+  docs?: OverviewDoc[];
 }> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase.rpc as any)("employee_export_profiles", {
@@ -166,15 +171,23 @@ export async function loadExtractionSources(companyId: string): Promise<{
     .eq("company_id", companyId)
     .order("uploaded_at", { ascending: true });
   if (attErr) throw new Error(attErr.message);
+  // SUP-354: validades dos documentos (sem a tabela, o filtro de validade não fica disponível).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: docRows, error: docErr } = await (supabase as any)
+    .from("employee_documents")
+    .select("id, profile_id, doc_type, doc_label, number, valid_from, valid_until, status")
+    .eq("company_id", companyId);
   return {
     profiles: (data ?? []) as ExtractionProfile[],
     attachments: (atts ?? []) as EmployeeAttachment[],
+    docs: docErr ? undefined : ((docRows ?? []) as OverviewDoc[]),
   };
 }
 
 export function selectForExtraction(
-  sources: { profiles: ExtractionProfile[]; attachments: EmployeeAttachment[] },
+  sources: { profiles: ExtractionProfile[]; attachments: EmployeeAttachment[]; docs?: OverviewDoc[] },
   f: ExtractionFilters,
+  today: string = new Date().toLocaleDateString("sv-SE"),
 ) {
   const people = new Map(
     sources.profiles
@@ -182,7 +195,12 @@ export function selectForExtraction(
       .map((p) => [String(p.id), (p.full_name ?? "").trim() || "Sem nome"]),
   );
   const attachments = sources.attachments.filter(
-    (a) => people.has(a.profile_id) && attachmentMatches(a, f),
+    (a) =>
+      people.has(a.profile_id) &&
+      attachmentMatches(a, f) &&
+      (f.validity === "all" ||
+        (VALIDITY_CATEGORIES.has(a.category) &&
+          activeDocValidity(sources.docs ?? [], a.profile_id, a.category, today) === f.validity)),
   );
   return {
     people,

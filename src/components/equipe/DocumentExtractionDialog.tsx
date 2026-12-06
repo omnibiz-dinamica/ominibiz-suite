@@ -237,6 +237,29 @@ export function DocumentExtractionDialog({
             </div>
           </div>
 
+          {/* SUP-354: ex.: todos os A1 válidos (sem os caducados). */}
+          <div className="space-y-1.5">
+            <Label>Validade do documento</Label>
+            <Select
+              value={f.validity}
+              onValueChange={(v) => set("validity", v as ExtractionFilters["validity"])}
+              disabled={!sources.data?.docs}
+            >
+              <SelectTrigger aria-label="Validade do documento" data-testid="extraction-validity">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos (válidos e caducados)</SelectItem>
+                <SelectItem value="valid">Só válidos</SelectItem>
+                <SelectItem value="expired">Só caducados</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Usa a validade em vigor na ficha (CC, TR, passaporte, carta, A1, cartão de saúde). Contratos e outros
+              anexos só saem com "Todos". Para a Limosa, use o separador Documentos da lista de Usuários.
+            </p>
+          </div>
+
           <div className="flex flex-wrap gap-4 text-sm">
             <label className="flex items-center gap-2">
               <Checkbox

@@ -282,6 +282,10 @@ export async function exportEmployees(opts: {
   companyId: string;
   companyName?: string | null;
   profileId?: string;
+  /** SUP-354: só estes colaboradores (selecionados na lista de Usuários). */
+  profileIds?: string[];
+  /** false = só o Excel com os dados (sem descarregar os anexos). */
+  withAttachments?: boolean;
   onProgress?: (done: number, total: number) => void;
 }): Promise<{ employees: number; attachments: number; failed: number }> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -291,6 +295,10 @@ export async function exportEmployees(opts: {
   });
   if (error) throw new Error(error.message ?? "Não foi possível exportar.");
   let profiles = (data ?? []) as Row[];
+  if (opts.profileIds) {
+    const only = new Set(opts.profileIds);
+    profiles = profiles.filter((p) => only.has(String(p.id)));
+  }
   if (profiles.length === 0) throw new Error("Não há funcionários para exportar.");
 
   // SUP-303: e-mail de acesso (função segura do banco; se falhar, segue sem e-mail).
@@ -341,10 +349,12 @@ export async function exportEmployees(opts: {
   const stamp = new Date().toISOString().slice(0, 10);
   const base = opts.profileId
     ? `funcionario-${safeName(nameOf(opts.profileId))}-${stamp}`
-    : `funcionarios-${safeName(opts.companyName ?? "empresa")}-${stamp}`;
+    : opts.profileIds
+      ? `funcionarios-selecionados-${profiles.length}-${stamp}`
+      : `funcionarios-${safeName(opts.companyName ?? "empresa")}-${stamp}`;
   const xlsx = workbookBytes(profiles, entries, nameOf, notes);
 
-  if (entries.length === 0) {
+  if (entries.length === 0 || opts.withAttachments === false) {
     saveBlob(
       xlsx,
       `${base}.xlsx`,
