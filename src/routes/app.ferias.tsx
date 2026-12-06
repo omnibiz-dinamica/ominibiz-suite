@@ -29,6 +29,7 @@ import { EmployeePicker } from "@/components/common/EmployeePicker";
 import { Switch } from "@/components/ui/switch";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { exportToExcel, exportToPdf } from "@/lib/exports";
+import { VacationYearSummary } from "@/components/ferias/VacationYearSummary";
 import { buildAppUrl } from "@/lib/app-url";
 import { CancelVacationDialog, type VacationCancelTarget } from "@/components/ferias/CancelVacationDialog";
 import { tr } from "@/i18n";
@@ -1074,6 +1075,16 @@ function FeriasPage() {
             ))}
           </ul>
         </section>
+      )}
+
+      {/* SUP-351: soma de férias por colaborador (como o Excel da Sara). */}
+      {isManager && (
+        <VacationYearSummary
+          periods={rows}
+          nameOf={(id) => names[id]?.name ?? members.find((m) => m.id === id)?.name ?? "Usuário"}
+          userIds={members.map((m) => m.id)}
+          companyName={companyMeta?.name ?? null}
+        />
       )}
 
       {/* Approved calendar */}
