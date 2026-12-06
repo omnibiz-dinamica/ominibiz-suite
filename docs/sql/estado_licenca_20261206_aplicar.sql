@@ -20,8 +20,17 @@
 -- =====================================================================
 BEGIN;
 
+-- Cópia da regra atual de status (o desfazer repõe-na).
+CREATE TABLE IF NOT EXISTS public._omnibiz_constraint_backup (
+  tag text NOT NULL, table_name text NOT NULL, conname text NOT NULL, def text NOT NULL,
+  saved_at timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON public._omnibiz_constraint_backup FROM PUBLIC, anon, authenticated;
+
+-- Verificações e troca da regra de status (um só bloco).
 DO $guard$
 DECLARE n int;
+  v_name text;
 BEGIN
   IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public'
              AND table_name = 'profiles' AND column_name = 'leave_type') THEN
@@ -48,28 +57,16 @@ BEGIN
   IF (SELECT count(*) FROM public.profiles WHERE status IS NOT NULL AND status NOT IN ('ativo', 'inativo')) > 0 THEN
     RAISE EXCEPTION 'PARAR: há perfis com status fora de ativo/inativo. Nada foi alterado.';
   END IF;
-END
-$guard$;
 
--- Guarda a regra atual (para o desfazer) e troca-a.
-CREATE TABLE IF NOT EXISTS public._omnibiz_constraint_backup (
-  tag text NOT NULL, table_name text NOT NULL, conname text NOT NULL, def text NOT NULL,
-  saved_at timestamptz NOT NULL DEFAULT now()
-);
-REVOKE ALL ON public._omnibiz_constraint_backup FROM PUBLIC, anon, authenticated;
-INSERT INTO public._omnibiz_constraint_backup (tag, table_name, conname, def)
-SELECT 'estado_licenca_20261206', 'public.profiles', conname, pg_get_constraintdef(oid)
-  FROM pg_constraint
- WHERE conrelid = 'public.profiles'::regclass AND contype = 'c'
-   AND pg_get_constraintdef(oid) ILIKE '%status%' AND pg_get_constraintdef(oid) ILIKE '%inativo%';
-
-DO $swap$
-DECLARE v_name text;
-BEGIN
-  SELECT conname INTO v_name FROM public._omnibiz_constraint_backup WHERE tag = 'estado_licenca_20261206';
+  SELECT conname INTO v_name FROM pg_constraint
+   WHERE conrelid = 'public.profiles'::regclass AND contype = 'c'
+     AND pg_get_constraintdef(oid) ILIKE '%status%' AND pg_get_constraintdef(oid) ILIKE '%inativo%';
+  INSERT INTO public._omnibiz_constraint_backup (tag, table_name, conname, def)
+  SELECT 'estado_licenca_20261206', 'public.profiles', conname, pg_get_constraintdef(oid)
+    FROM pg_constraint WHERE conrelid = 'public.profiles'::regclass AND conname = v_name;
   EXECUTE format('ALTER TABLE public.profiles DROP CONSTRAINT %I', v_name);
 END
-$swap$;
+$guard$;
 
 ALTER TABLE public.profiles
   ADD CONSTRAINT profiles_status_check

@@ -3,14 +3,6 @@
 -- triggers, a tarefa diária e repõe a regra de status antiga (ativo/inativo).
 -- Os eventos já gravados no Histórico ficam.
 BEGIN;
-DO $guard$
-BEGIN
-  IF NOT EXISTS (SELECT 1 FROM public._omnibiz_constraint_backup WHERE tag = 'estado_licenca_20261206') THEN
-    RAISE EXCEPTION 'PARAR: não encontrei a cópia da regra de status (o aplicar não correu?). Nada foi alterado.';
-  END IF;
-END
-$guard$;
-
 SELECT cron.unschedule('employee-leave-end-daily') WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'employee-leave-end-daily');
 
 DROP TRIGGER IF EXISTS trg_tasks_skip_auto_absent_on_leave ON public.tasks;
@@ -33,6 +25,9 @@ DO $restore$
 DECLARE b record;
 BEGIN
   SELECT conname, def INTO b FROM public._omnibiz_constraint_backup WHERE tag = 'estado_licenca_20261206' LIMIT 1;
+  IF b.conname IS NULL THEN
+    RAISE EXCEPTION 'PARAR: não encontrei a cópia da regra de status (o aplicar não correu?). Nada foi alterado.';
+  END IF;
   EXECUTE format('ALTER TABLE public.profiles ADD CONSTRAINT %I %s', b.conname, b.def);
 END
 $restore$;
