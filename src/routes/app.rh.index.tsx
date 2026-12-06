@@ -3,6 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import {
+  documentLabel,
+  renewalState,
+  type EmployeeDocument,
+  type RenewalFields,
+} from "@/lib/employee-documents";
+import {
   AlertTriangle,
   CalendarClock,
   FileWarning,
@@ -19,11 +25,15 @@ export const Route = createFileRoute("/app/rh/")({
 });
 
 type DocRow = {
+  key: string;
   profile_id: string;
   full_name: string | null;
   doc_type: string;
+  label: string;
   expires_at: string;
   days_left: number;
+  renewal?: "pedido" | "enviado" | null;
+  renewal_date?: string | null;
 };
 
 const DOC_LABEL: Record<string, string> = {
@@ -35,6 +45,82 @@ const DOC_LABEL: Record<string, string> = {
   occ_health: "Medicina do trabalho",
   contract_renewal: "Renovação de contrato",
 };
+
+type ProfileDocs = Record<string, string | null> & { id: string; full_name: string | null };
+
+/**
+ * SUP-355: documentos em vigor vêm de employee_documents (inclui Limosa e
+ * outros, e o estado da renovação); medicina do trabalho e renovação de
+ * contrato continuam na ficha. Sem o SQL do SUP-352/355 usa só a ficha (como antes).
+ */
+async function loadExpiringDocs(companyId: string): Promise<DocRow[]> {
+  const { data: profiles, error } = await supabase
+    .from("profiles")
+    .select(
+      "id, full_name, main_doc_expires_at, a1_expires_at, driver_license_expires_at, passport_expires_at, health_card_expires_at, occ_health_next_at, contract_renewal_date",
+    )
+    .eq("company_id_primary", companyId);
+  if (error) throw error;
+  const list = (profiles ?? []) as unknown as ProfileDocs[];
+  const names = new Map(list.map((p) => [p.id, p.full_name ?? null]));
+  const rows: DocRow[] = [];
+  const push = (r: Omit<DocRow, "days_left" | "key"> & { key?: string }) => {
+    const d = daysBetween(r.expires_at);
+    if (d <= 90) rows.push({ ...r, key: r.key ?? `${r.profile_id}-${r.doc_type}`, days_left: d });
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const docsTable = () => (supabase as any).from("employee_documents");
+  const limit = new Date(Date.now() + 91 * 86400000).toLocaleDateString("sv-SE");
+  const cols = "id, profile_id, doc_type, doc_label, valid_until";
+  let docs = await docsTable()
+    .select(`${cols}, renewal_requested_at, submitted_at`)
+    .eq("company_id", companyId)
+    .eq("status", "ativo")
+    .lte("valid_until", limit);
+  if (docs.error && /renewal_requested_at|submitted_at/.test(docs.error.message)) {
+    docs = await docsTable().select(cols).eq("company_id", companyId).eq("status", "ativo").lte("valid_until", limit);
+  }
+  const fromProfile: Array<[string, string]> = docs.error
+    ? [
+        ["main_doc", "main_doc_expires_at"],
+        ["a1", "a1_expires_at"],
+        ["driver_license", "driver_license_expires_at"],
+        ["passport", "passport_expires_at"],
+        ["health_card", "health_card_expires_at"],
+        ["occ_health", "occ_health_next_at"],
+        ["contract_renewal", "contract_renewal_date"],
+      ]
+    : [
+        ["occ_health", "occ_health_next_at"],
+        ["contract_renewal", "contract_renewal_date"],
+      ];
+  if (!docs.error) {
+    for (const d of (docs.data ?? []) as Array<EmployeeDocument & RenewalFields & { profile_id: string }>) {
+      if (!d.valid_until) continue;
+      const renewal = renewalState({ ...d, status: "ativo" });
+      push({
+        key: d.id,
+        profile_id: d.profile_id,
+        full_name: names.get(d.profile_id) ?? null,
+        doc_type: d.doc_type,
+        label: documentLabel(d),
+        expires_at: d.valid_until,
+        renewal,
+        renewal_date:
+          renewal === "enviado" ? (d.submitted_at ?? "").slice(0, 10) : renewal === "pedido" ? d.renewal_requested_at : null,
+      });
+    }
+  }
+  for (const p of list) {
+    for (const [docType, col] of fromProfile) {
+      const exp = p[col];
+      if (!exp) continue;
+      push({ profile_id: p.id, full_name: p.full_name, doc_type: docType, label: DOC_LABEL[docType] ?? docType, expires_at: exp });
+    }
+  }
+  return rows.sort((a, b) => a.days_left - b.days_left);
+}
 
 function daysBetween(iso: string) {
   const ms = new Date(iso + "T00:00:00").getTime() - Date.now();
@@ -48,40 +134,7 @@ function DashboardRH() {
   const { data: docs } = useQuery({
     queryKey: ["rh-docs", currentCompanyId],
     enabled,
-    queryFn: async (): Promise<DocRow[]> => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select(
-          "id, full_name, main_doc_expires_at, a1_expires_at, driver_license_expires_at, passport_expires_at, health_card_expires_at, occ_health_next_at, contract_renewal_date",
-        )
-        .eq("company_id_primary", currentCompanyId!);
-      if (error) throw error;
-      const rows: DocRow[] = [];
-      for (const p of data ?? []) {
-        const map: Array<[string, string | null]> = [
-          ["main_doc", (p as any).main_doc_expires_at],
-          ["a1", (p as any).a1_expires_at],
-          ["driver_license", (p as any).driver_license_expires_at],
-          ["passport", (p as any).passport_expires_at],
-          ["health_card", (p as any).health_card_expires_at],
-          ["occ_health", (p as any).occ_health_next_at],
-          ["contract_renewal", (p as any).contract_renewal_date],
-        ];
-        for (const [doc_type, exp] of map) {
-          if (!exp) continue;
-          const d = daysBetween(exp);
-          if (d <= 90)
-            rows.push({
-              profile_id: p.id,
-              full_name: (p as any).full_name ?? null,
-              doc_type,
-              expires_at: exp,
-              days_left: d,
-            });
-        }
-      }
-      return rows.sort((a, b) => a.days_left - b.days_left);
-    },
+    queryFn: () => loadExpiringDocs(currentCompanyId!),
   });
 
   const { data: vacationsPending } = useQuery({
@@ -249,13 +302,19 @@ function DashboardRH() {
         ) : (
           <ul className="divide-y divide-border">
             {docs90.slice(0, 10).map((d) => (
-              <li key={`${d.profile_id}-${d.doc_type}`} className="flex items-center justify-between py-3">
+              <li key={d.key} className="flex items-center justify-between gap-2 py-3">
                 <div>
                   <div className="text-sm font-medium">{d.full_name ?? "—"}</div>
                   <div className="text-xs text-muted-foreground">
-                    {DOC_LABEL[d.doc_type] ?? d.doc_type} ·{" "}
+                    {d.label} ·{" "}
                     {new Date(d.expires_at + "T00:00:00").toLocaleDateString("pt-PT")}
                   </div>
+                  {d.renewal && d.renewal_date && (
+                    <div className={`text-xs ${d.renewal === "enviado" ? "text-emerald-700" : "text-amber-800"}`}>
+                      {d.renewal === "enviado" ? "Documento enviado em " : "Renovação pedida em "}
+                      {new Date(d.renewal_date + "T00:00:00").toLocaleDateString("pt-PT")}
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center gap-3">
                   <span
@@ -267,10 +326,11 @@ function DashboardRH() {
                         : "bg-muted text-muted-foreground"
                     }`}
                   >
-                    {d.days_left <= 0 ? "vencido" : `${d.days_left}d`}
+                    {d.days_left < 0 ? "vencido" : d.days_left === 0 ? "hoje" : `${d.days_left}d`}
                   </span>
                   <Link
                     to="/app/equipe"
+                    search={{ employee: d.profile_id, tab: "docs" }}
                     className="text-xs text-primary hover:underline inline-flex items-center"
                   >
                     abrir <ChevronRight className="h-3 w-3" />

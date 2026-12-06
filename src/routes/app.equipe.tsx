@@ -32,6 +32,7 @@ const FOCUS_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 interface EquipeSearch {
   bank?: string;
   employee?: string;
+  tab?: "docs";
 }
 
 interface MemberRow {
@@ -89,6 +90,8 @@ export const Route = createFileRoute("/app/equipe")({
   validateSearch: (raw: Record<string, unknown>): EquipeSearch => ({
     bank: typeof raw.bank === "string" && FOCUS_UUID.test(raw.bank) ? raw.bank : undefined,
     employee: typeof raw.employee === "string" && FOCUS_UUID.test(raw.employee) ? raw.employee : undefined,
+    // SUP-355: aviso de documento a caducar abre a ficha já no separador Documentos.
+    tab: raw.tab === "docs" ? "docs" : undefined,
   }),
   component: () => (
     <RoleGuard allow={["manager", "owner", "super_admin"]}>
@@ -247,9 +250,9 @@ function TeamPage() {
     const member = (members ?? []).find((m) => m.user_id === target);
     if (!member) return;
     openedFromNotice.current = target;
-    setEditingTab("anx");
+    setEditingTab(focusSearch.tab ?? "anx");
     setEditing(member);
-  }, [focusSearch.employee, focusSearch.bank, members]);
+  }, [focusSearch.employee, focusSearch.bank, focusSearch.tab, members]);
 
   const [exportingAll, setExportingAll] = useState(false);
   const [extractOpen, setExtractOpen] = useState(false);

@@ -87,7 +87,10 @@ type NotificationEvent =
   | "bank_change_decided"
   | "employee_document_signed"
   | "employee_document_viewed"
-  | "manager_message";
+  | "manager_message"
+  | "employee_document_expiring"
+  | "employee_document_requested"
+  | "employee_document_submitted";
 
 type NotificationPriority = "baixa" | "media" | "alta" | "urgente";
 
@@ -385,6 +388,9 @@ const EVENT_LABEL: Record<NotificationEvent, string> = {
   employee_document_signed: "Documento assinado",
   employee_document_viewed: "Documento lido",
   manager_message: "Mensagem da gestão",
+  employee_document_expiring: "Documento a caducar",
+  employee_document_requested: "Documento a renovar",
+  employee_document_submitted: "Documento renovado recebido",
   vacation_requested: "Férias — solicitação",
   vacation_approved: "Férias — aprovadas",
   vacation_rejected: "Férias — rejeitadas",
