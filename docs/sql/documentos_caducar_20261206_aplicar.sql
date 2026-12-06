@@ -147,7 +147,7 @@ BEGIN
   SELECT full_name INTO v_actor FROM public.profiles WHERE id = auth.uid();
   INSERT INTO public.activity_events (company_id, entity_type, entity_id, action, summary, tab, source,
                                       actor_id, actor_name, changes)
-  VALUES (NEW.company_id, 'employee', NEW.profile_id, v_action, v_summary, 'documentos', 'user',
+  VALUES (NEW.company_id, 'employee', NEW.profile_id, v_action, v_summary, 'gestao', 'user',
           auth.uid(), v_actor,
           jsonb_build_object('document_id', NEW.id, 'doc_type', NEW.doc_type, 'label', v_label,
                              'number_last4', right(coalesce(NEW.number, ''), 4),
@@ -177,7 +177,7 @@ BEGIN
   SELECT full_name INTO v_actor FROM public.profiles WHERE id = auth.uid();
   INSERT INTO public.activity_events (company_id, entity_type, entity_id, action, summary, tab, source,
                                       actor_id, actor_name, changes)
-  VALUES (_doc.company_id, 'employee', _doc.profile_id, _action, _summary, 'documentos', 'user',
+  VALUES (_doc.company_id, 'employee', _doc.profile_id, _action, _summary, 'gestao', 'user',
           auth.uid(), v_actor,
           jsonb_build_object('document_id', _doc.id, 'doc_type', _doc.doc_type,
                              'label', public._employee_document_label(_doc.doc_type, _doc.doc_label),

@@ -50,9 +50,9 @@ BEGIN
     RAISE EXCEPTION 'PARAR: a tarefa diária employee-leave-end-daily já existe. Nada foi alterado.';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'public.activity_events'::regclass AND contype = 'c'
-             AND ((pg_get_constraintdef(oid) ILIKE '%(tab%' AND pg_get_constraintdef(oid) NOT ILIKE '%''dados''%')
+             AND ((pg_get_constraintdef(oid) ILIKE '%(tab%' AND pg_get_constraintdef(oid) NOT ILIKE '%''gestao''%')
                OR (pg_get_constraintdef(oid) ILIKE '%(source%' AND pg_get_constraintdef(oid) NOT ILIKE '%''system''%'))) THEN
-    RAISE EXCEPTION 'PARAR: activity_events tem uma regra que não aceita tab=dados/source=system. Nada foi alterado.';
+    RAISE EXCEPTION 'PARAR: activity_events tem uma regra que não aceita tab=gestao/source=system. Nada foi alterado.';
   END IF;
   IF (SELECT count(*) FROM public.profiles WHERE status IS NOT NULL AND status NOT IN ('ativo', 'inativo')) > 0 THEN
     RAISE EXCEPTION 'PARAR: há perfis com status fora de ativo/inativo. Nada foi alterado.';
@@ -151,7 +151,7 @@ BEGIN
   SELECT full_name INTO v_actor FROM public.profiles WHERE id = auth.uid();
   INSERT INTO public.activity_events (company_id, entity_type, entity_id, action, summary, tab, source,
                                       actor_id, actor_name, changes)
-  SELECT DISTINCT ur.company_id, 'employee', NEW.id, v_action, v_summary, 'dados',
+  SELECT DISTINCT ur.company_id, 'employee', NEW.id, v_action, v_summary, 'gestao',
          CASE WHEN auth.uid() IS NULL THEN 'system' ELSE 'user' END, auth.uid(), v_actor,
          jsonb_build_object('leave_type', coalesce(NEW.leave_type, OLD.leave_type),
                             'leave_start', coalesce(NEW.leave_start, OLD.leave_start),
