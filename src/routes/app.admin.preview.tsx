@@ -96,7 +96,7 @@ function Screen({ path, d }: { path: string; d: PreviewData }) {
       return (<><h2 className="font-display text-xl font-semibold">Folha de Ponto</h2>
         <TaskList tasks={d.tasks.slice(0, 20)} actions={["Iniciar", "Recusar"]} /></>);
     case "/app/ponto/meus-relatorios":
-      return (<><h2 className="font-display text-xl font-semibold">Meus Relatórios</h2>
+      return (<><h2 className="font-display text-xl font-semibold">Minha folha de ponto</h2>
         {d.time_entries.length ? (
           <ul className="divide-y divide-border rounded-xl border border-border bg-card">
             {d.time_entries.map((e) => (

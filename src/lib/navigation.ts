@@ -177,9 +177,10 @@ function employeeGroups(employeeHasVehicle: boolean): NavGroup[] {
       label: "Operação",
       items: [
         { to: "/app", label: "Minha Operação", icon: LayoutDashboard },
-        { to: "/app/ponto", label: "Folha de Ponto", icon: Clock, module: "time_clock" },
-        { to: "/app/ponto/historico", label: "Histórico", icon: History, module: "time_clock" },
-        { to: "/app/ponto/meus-relatorios", label: "Meus Relatórios", icon: FileText, module: "time_clock" },
+        // 06/12/2026: cada nome diz o que se faz; "folha de ponto" fica só para o documento do mês.
+        { to: "/app/ponto", label: "Registar ponto", icon: Clock, module: "time_clock" },
+        { to: "/app/ponto/historico", label: "Meus pontos", icon: History, module: "time_clock" },
+        { to: "/app/ponto/meus-relatorios", label: "Minha folha de ponto", icon: FileText, module: "time_clock" },
         { to: "/app/tarefas", label: "Minhas Tarefas", icon: ListChecks, module: "tasks" },
         { to: "/app/trabalho-extra", label: "Trabalho Extra", icon: Sparkles, module: "extra_work" },
         { to: "/app/notificacoes", label: "Notificações", icon: Bell },
@@ -242,8 +243,8 @@ function managerGroups(args: { superAdminOperating: boolean; vertical: BusinessV
         { to: "/app/clientes", label: "Clientes", icon: Briefcase, module: "tasks" },
         { to: "/app/tarefas", label: "Tarefas", icon: ClipboardList, module: "tasks" },
         { to: "/app/trabalho-extra", label: "Trabalho Extra", icon: Sparkles, module: "extra_work" },
-        { to: "/app/ponto", label: "Folha de Ponto", icon: Clock, module: "time_clock" },
-        { to: "/app/ponto/gestao", label: "Ponto · Gestão", icon: ListChecks, module: "time_clock" },
+        { to: "/app/ponto", label: "Registar ponto", icon: Clock, module: "time_clock" },
+        { to: "/app/ponto/gestao", label: "Pontos da equipa", icon: ListChecks, module: "time_clock" },
         { to: "/app/ponto/fechamento", label: "Fechamento Mensal", icon: FileText, module: "time_clock" },
         // SUP-302: resumo para pagamento (depois das folhas fechadas).
         { to: "/app/ponto/pagamento", label: "Resumo para pagamento", icon: Wallet, module: "time_clock" },

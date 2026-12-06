@@ -631,7 +631,7 @@ function PontoPage() {
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">{tr("Folha de Ponto")}</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">{tr("Registar ponto")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {tr("Sua central operacional do dia. Inicie, pause e conclua tarefas em um clique.")}
           </p>

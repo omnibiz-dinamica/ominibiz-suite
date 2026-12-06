@@ -46,7 +46,7 @@ export function EmployeeDashboard() {
           <Link to="/app/ponto">
             <Clock className="mr-3 h-6 w-6" />
             <div className="flex flex-col">
-              <span className="font-display text-base font-semibold">{tr("Folha de Ponto")}</span>
+              <span className="font-display text-base font-semibold">{tr("Registar ponto")}</span>
               <span className="text-xs opacity-80">{tr("Iniciar, pausar e concluir")}</span>
             </div>
           </Link>

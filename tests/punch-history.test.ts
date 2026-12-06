@@ -87,7 +87,7 @@ describe("histórico do funcionário", () => {
     expect(page).toContain("md:hidden");
     const nav = read("../src/lib/navigation.ts");
     expect(nav).toContain(
-      '{ to: "/app/ponto/historico", label: "Histórico", icon: History, module: "time_clock" }',
+      '{ to: "/app/ponto/historico", label: "Meus pontos", icon: History, module: "time_clock" }',
     );
     const sql = read("../docs/sql/historico_ponto_20261112_aplicar.sql");
     expect(sql).toContain("te.user_id = v_uid");

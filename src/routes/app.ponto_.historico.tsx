@@ -132,7 +132,7 @@ function MyHistory() {
     <div className="mx-auto max-w-6xl space-y-5 p-4 sm:p-6">
       <div>
         <h1 className="flex items-center gap-2 font-display text-2xl font-semibold sm:text-3xl">
-          <History className="h-6 w-6" /> {tr("Histórico")}
+          <History className="h-6 w-6" /> {tr("Meus pontos")}
         </h1>
         <p className="text-sm text-muted-foreground">
           {tr("Os seus pontos encerrados: horário previsto, o que registou, pausas e total.")}

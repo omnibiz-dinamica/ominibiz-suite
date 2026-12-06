@@ -928,7 +928,7 @@ function GestaoPonto() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-semibold tracking-tight">Folha de Ponto · Gestão</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Pontos da equipa</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Visão completa, correções auditadas e inclusão de pontos perdidos.
           </p>

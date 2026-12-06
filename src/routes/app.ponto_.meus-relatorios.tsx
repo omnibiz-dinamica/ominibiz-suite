@@ -119,7 +119,7 @@ function MyReports() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-semibold tracking-tight">{tr("Meus Relatórios de Ponto")}</h1>
+        <h1 className="font-display text-3xl font-semibold tracking-tight">{tr("Minha folha de ponto")}</h1>
         <p className="mt-1 text-muted-foreground">
           {tr("Confira os registos do mês, assine e guarde o seu documento.")}
         </p>
