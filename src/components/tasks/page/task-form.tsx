@@ -56,6 +56,7 @@ import { tt, taskMemberName } from "./shared";
 import { applyGroupRebalance, snapshotGroupForRebalance } from "./rebalance";
 import { applyPushMoves, fetchPushDayTasks, planPushSchedule, wallDayBounds, type PushMove, type PushPlan } from "@/lib/tasks/push-schedule";
 import type { SavedTasksResult } from "@/lib/tasks/fresh-tasks";
+import { leaveConflict, leaveTypeLabel, type LeaveFields } from "@/lib/employee-status";
 
 export function taskSaveErrorMessage(error: unknown): string {
   const technicalError = (error && typeof error === "object" ? error : {}) as {
@@ -901,6 +902,34 @@ export function TaskForm({
                     .join(", ");
                   const ok = window.confirm(
                     `Há férias aprovadas no período (${periods}). Deseja continuar mesmo assim?`,
+                  );
+                  if (!ok) return;
+                }
+              }
+              // SUP-353: colaborador em licença no período → pedir confirmação (como nas férias).
+              {
+                const rangeStart = recurrence.enabled ? recurrenceStartDate : startDate;
+                const rangeEnd = recurrence.enabled ? recurrenceEndDate || "9999-12-31" : endDate;
+                const customDays =
+                  recurrence.enabled && recurrence.frequency === "custom"
+                    ? normalizeCustomRecurrenceDates(recurrence.selectedDates ?? [])
+                    : null;
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                const { data: onLeave, error: leaveError } = await (supabase.from("profiles" as never) as any)
+                  .select("id, full_name, status, leave_type, leave_start, leave_until")
+                  .in("id", selectedAssignees)
+                  .eq("status", "licenca");
+                const conflicts = leaveError
+                  ? []
+                  : ((onLeave ?? []) as Array<LeaveFields & { id: string; full_name: string | null }>)
+                      .map((p) => ({ p, hit: leaveConflict(p, rangeStart, rangeEnd, customDays) }))
+                      .filter((x) => x.hit);
+                if (conflicts.length > 0) {
+                  const list = conflicts
+                    .map(({ p, hit }) => `${p.full_name ?? "Funcionário"} (${leaveTypeLabel(p.leave_type)}: ${hit!.from} → ${hit!.to})`)
+                    .join(", ");
+                  const ok = window.confirm(
+                    `Em licença no período: ${list}. As tarefas desses dias não contam como falta automática. Deseja continuar mesmo assim?`,
                   );
                   if (!ok) return;
                 }

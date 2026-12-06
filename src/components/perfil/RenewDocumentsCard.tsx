@@ -32,7 +32,8 @@ import { tr } from "@/i18n";
 type MyDoc = EmployeeDocument & RenewalFields & { company_id: string };
 
 const MAX_BYTES = 15 * 1024 * 1024;
-const fmt = (d: string | null | undefined) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "—");
+const fmt = (d: string | null | undefined) =>
+  d ? d.slice(0, 10).split("-").reverse().join("/") : "—";
 
 export function RenewDocumentsCard() {
   const { user } = useAuth();
@@ -53,7 +54,12 @@ export function RenewDocumentsCard() {
         .eq("status", "ativo");
       // Antes do SQL do SUP-352/355 a tabela/colunas não existem: o cartão simplesmente não aparece.
       if (error) {
-        if (/employee_documents|renewal_requested_at|submitted_|schema cache|does not exist/i.test(error.message)) return [];
+        if (
+          /employee_documents|renewal_requested_at|submitted_|schema cache|does not exist/i.test(
+            error.message,
+          )
+        )
+          return [];
         throw new Error(error.message);
       }
       return documentsToRenewForEmployee((data ?? []) as MyDoc[]);
@@ -67,9 +73,12 @@ export function RenewDocumentsCard() {
     mutationFn: async (doc: MyDoc) => {
       const file = files[doc.id];
       if (!file) throw new Error(tr("Escolha o ficheiro do documento renovado."));
-      if (file.size > MAX_BYTES) throw new Error(tr("O ficheiro é demasiado grande (máximo 15 MB)."));
+      if (file.size > MAX_BYTES)
+        throw new Error(tr("O ficheiro é demasiado grande (máximo 15 MB)."));
       const path = renewalUploadPath(doc.company_id, user!.id, file.name);
-      const up = await supabase.storage.from("employee-docs").upload(path, file, { contentType: file.type || undefined });
+      const up = await supabase.storage
+        .from("employee-docs")
+        .upload(path, file, { contentType: file.type || undefined });
       if (up.error) throw new Error(up.error.message);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error } = await (supabase.rpc as any)("employee_document_submit", {
@@ -104,17 +113,26 @@ export function RenewDocumentsCard() {
   if (docsQ.isLoading || docs.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-amber-300 bg-amber-50/40 p-6" data-testid="renew-documents-card">
+    <div
+      className="rounded-2xl border border-amber-300 bg-amber-50/40 p-6"
+      data-testid="renew-documents-card"
+    >
       <h2 className="font-display text-lg font-semibold">{tr("Documentos a renovar")}</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        {tr("Envie aqui o documento renovado (foto ou PDF). A gestão confere e atualiza a validade na sua ficha.")}
+        {tr(
+          "Envie aqui o documento renovado (foto ou PDF). A gestão confere e atualiza a validade na sua ficha.",
+        )}
       </p>
       <ul className="mt-4 space-y-3">
         {docs.map((d) => {
           const left = daysUntil(d.valid_until);
           const sending = submit.isPending && submit.variables?.id === d.id;
           return (
-            <li key={d.id} className="rounded-xl border border-border bg-card p-3" data-testid="renew-document-item">
+            <li
+              key={d.id}
+              className="rounded-xl border border-border bg-card p-3"
+              data-testid="renew-document-item"
+            >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-sm font-medium">{documentLabel(d)}</div>
@@ -154,7 +172,11 @@ export function RenewDocumentsCard() {
                   onClick={() => submit.mutate(d)}
                   data-testid="renew-document-send"
                 >
-                  {sending ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Upload className="mr-1 h-4 w-4" />}
+                  {sending ? (
+                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Upload className="mr-1 h-4 w-4" />
+                  )}
                   {d.submitted_at ? tr("Enviar outro") : tr("Enviar")}
                 </Button>
               </div>

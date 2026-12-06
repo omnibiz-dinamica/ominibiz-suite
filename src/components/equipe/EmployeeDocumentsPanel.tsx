@@ -43,7 +43,8 @@ type PanelDocument = EmployeeDocument & RenewalFields;
 
 const BASE_COLUMNS =
   "id, doc_type, doc_label, number, valid_from, valid_until, status, cancelled_at, cancel_reason, notes, source, created_at";
-const RENEWAL_COLUMNS = "renewal_requested_at, renewal_note, submitted_at, submitted_attachment_id, submitted_note";
+const RENEWAL_COLUMNS =
+  "renewal_requested_at, renewal_note, submitted_at, submitted_attachment_id, submitted_note";
 
 const EXPIRY_BADGE: Record<string, string> = {
   caducado: "bg-red-100 text-red-800",
@@ -84,7 +85,8 @@ export function EmployeeDocumentsPanel({
       const full = await load(`${BASE_COLUMNS}, ${RENEWAL_COLUMNS}`);
       if (!full.error) return { docs: (full.data ?? []) as PanelDocument[], renewalReady: true };
       // Antes do SQL do SUP-355 as colunas da renovação não existem: mostra o resto na mesma.
-      if (!/renewal_requested_at|submitted_/.test(full.error.message)) throw new Error(full.error.message);
+      if (!/renewal_requested_at|submitted_/.test(full.error.message))
+        throw new Error(full.error.message);
       const base = await load(BASE_COLUMNS);
       if (base.error) throw new Error(base.error.message);
       return { docs: (base.data ?? []) as PanelDocument[], renewalReady: false };
@@ -149,7 +151,15 @@ export function EmployeeDocumentsPanel({
   });
 
   const requestMut = useMutation({
-    mutationFn: async ({ doc, note, notify }: { doc: PanelDocument; note: string; notify: boolean }) => {
+    mutationFn: async ({
+      doc,
+      note,
+      notify,
+    }: {
+      doc: PanelDocument;
+      note: string;
+      notify: boolean;
+    }) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { error } = await (supabase.rpc as any)("employee_document_request_renewal", {
         _document_id: doc.id,
@@ -160,7 +170,9 @@ export function EmployeeDocumentsPanel({
       return notify;
     },
     onSuccess: (notified) => {
-      toast.success(notified ? "Renovação pedida. O colaborador foi avisado." : "Renovação pedida registada.");
+      toast.success(
+        notified ? "Renovação pedida. O colaborador foi avisado." : "Renovação pedida registada.",
+      );
       setRequesting(null);
       refresh();
     },
@@ -209,7 +221,8 @@ export function EmployeeDocumentsPanel({
     window.open(signed.data.signedUrl, "_blank", "noopener");
   };
 
-  if (docsQ.isLoading) return <p className="text-sm text-muted-foreground">A carregar documentos…</p>;
+  if (docsQ.isLoading)
+    return <p className="text-sm text-muted-foreground">A carregar documentos…</p>;
   if (docsQ.isError) {
     const msg = (docsQ.error as Error).message;
     // Antes de o SQL do SUP-352 ser aplicado, a tabela não existe: avisa sem assustar.
@@ -219,31 +232,55 @@ export function EmployeeDocumentsPanel({
           Histórico de documentos e Limosa ainda não estão ativos neste sistema.
         </p>
       );
-    return <p className="text-sm text-destructive">Não foi possível carregar o histórico de documentos ({msg}).</p>;
+    return (
+      <p className="text-sm text-destructive">
+        Não foi possível carregar o histórico de documentos ({msg}).
+      </p>
+    );
   }
 
   const renewalReady = docsQ.data?.renewalReady ?? false;
-  const groups = groupDocuments(docsQ.data?.docs ?? []) as { key: string; title: string; docs: PanelDocument[] }[];
+  const groups = groupDocuments(docsQ.data?.docs ?? []) as {
+    key: string;
+    title: string;
+    docs: PanelDocument[];
+  }[];
   const startAdd = (t: "limosa" | "other") => {
     setForm({ doc_type: t });
     setAdding(t);
   };
 
   return (
-    <section className="space-y-4 rounded-xl border border-border p-4" data-testid="employee-documents-panel">
+    <section
+      className="space-y-4 rounded-xl border border-border p-4"
+      data-testid="employee-documents-panel"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold">Limosa, outros documentos e histórico</h3>
           <p className="text-xs text-muted-foreground">
-            Ao trocar o número de um documento acima (ex.: TR novo), o anterior fica aqui como substituído.
+            Ao trocar o número de um documento acima (ex.: TR novo), o anterior fica aqui como
+            substituído.
           </p>
         </div>
         {canEdit && (
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => startAdd("limosa")} data-testid="doc-add-limosa">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => startAdd("limosa")}
+              data-testid="doc-add-limosa"
+            >
               <Plus className="mr-1 h-4 w-4" /> Limosa
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => startAdd("other")} data-testid="doc-add-other">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => startAdd("other")}
+              data-testid="doc-add-other"
+            >
               <Plus className="mr-1 h-4 w-4" /> Outro documento
             </Button>
           </div>
@@ -251,7 +288,10 @@ export function EmployeeDocumentsPanel({
       </div>
 
       {adding && (
-        <div className="grid gap-3 rounded-lg border border-dashed border-primary/50 p-3 sm:grid-cols-2" data-testid="doc-add-form">
+        <div
+          className="grid gap-3 rounded-lg border border-dashed border-primary/50 p-3 sm:grid-cols-2"
+          data-testid="doc-add-form"
+        >
           {adding === "other" && (
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Nome do documento *</Label>
@@ -264,11 +304,17 @@ export function EmployeeDocumentsPanel({
           )}
           <div className="space-y-1.5">
             <Label>{adding === "limosa" ? "Nº da declaração Limosa" : "Número"}</Label>
-            <Input value={form.number ?? ""} onChange={(e) => setForm((f) => ({ ...f, number: e.target.value }))} />
+            <Input
+              value={form.number ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, number: e.target.value }))}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>Observação</Label>
-            <Input value={form.notes ?? ""} onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))} />
+            <Input
+              value={form.notes ?? ""}
+              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>{adding === "limosa" ? "Data de início *" : "Válido desde"}</Label>
@@ -287,10 +333,22 @@ export function EmployeeDocumentsPanel({
             />
           </div>
           <div className="flex justify-end gap-2 sm:col-span-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(null)} disabled={addMut.isPending}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setAdding(null)}
+              disabled={addMut.isPending}
+            >
               Cancelar
             </Button>
-            <Button type="button" size="sm" onClick={() => addMut.mutate(form)} disabled={addMut.isPending} data-testid="doc-add-save">
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => addMut.mutate(form)}
+              disabled={addMut.isPending}
+              data-testid="doc-add-save"
+            >
               {addMut.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
               Registar
             </Button>
@@ -324,21 +382,32 @@ export function EmployeeDocumentsPanel({
                       {d.notes && ` · ${d.notes}`}
                     </span>
                     {renewal === "pedido" && (
-                      <span className="block text-xs text-amber-800" data-testid="doc-renewal-requested">
+                      <span
+                        className="block text-xs text-amber-800"
+                        data-testid="doc-renewal-requested"
+                      >
                         Renovação pedida em {fmt(d.renewal_requested_at ?? null)}
                         {d.renewal_note ? ` · ${d.renewal_note}` : ""}
                       </span>
                     )}
                     {renewal === "enviado" && (
-                      <span className="block text-xs text-emerald-700" data-testid="doc-renewal-submitted">
-                        Documento enviado pelo colaborador em {fmt((d.submitted_at ?? "").slice(0, 10) || null)}
+                      <span
+                        className="block text-xs text-emerald-700"
+                        data-testid="doc-renewal-submitted"
+                      >
+                        Documento enviado pelo colaborador em{" "}
+                        {fmt((d.submitted_at ?? "").slice(0, 10) || null)}
                         {d.submitted_note ? ` · ${d.submitted_note}` : ""}
                         {!renewsInPanel(d.doc_type) && " — atualize o número/validade acima"}
                       </span>
                     )}
                   </span>
                   {level !== null && level !== "caducado" && (
-                    <Badge variant="secondary" className={EXPIRY_BADGE[String(level)]} data-testid="doc-expiry-badge">
+                    <Badge
+                      variant="secondary"
+                      className={EXPIRY_BADGE[String(level)]}
+                      data-testid="doc-expiry-badge"
+                    >
                       {expiryText(left)}
                     </Badge>
                   )}
@@ -357,23 +426,28 @@ export function EmployeeDocumentsPanel({
                       <FileText className="mr-1 h-3.5 w-3.5" /> Ver enviado
                     </Button>
                   )}
-                  {canEdit && renewalReady && d.status === "ativo" && d.valid_until && renewal !== "enviado" && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 text-xs"
-                      onClick={() => {
-                        setRequesting(d);
-                        setRequestNote("");
-                        setNotifyEmployee(true);
-                        setRenewing(null);
-                      }}
-                      data-testid="doc-request-renewal"
-                    >
-                      <Send className="mr-1 h-3.5 w-3.5" /> {renewal === "pedido" ? "Pedir de novo" : "Pedir renovação"}
-                    </Button>
-                  )}
+                  {canEdit &&
+                    renewalReady &&
+                    d.status === "ativo" &&
+                    d.valid_until &&
+                    renewal !== "enviado" && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 text-xs"
+                        onClick={() => {
+                          setRequesting(d);
+                          setRequestNote("");
+                          setNotifyEmployee(true);
+                          setRenewing(null);
+                        }}
+                        data-testid="doc-request-renewal"
+                      >
+                        <Send className="mr-1 h-3.5 w-3.5" />{" "}
+                        {renewal === "pedido" ? "Pedir de novo" : "Pedir renovação"}
+                      </Button>
+                    )}
                   {canEdit && renewalReady && d.status === "ativo" && renewsInPanel(d.doc_type) && (
                     <Button
                       type="button"
@@ -390,21 +464,23 @@ export function EmployeeDocumentsPanel({
                       <RefreshCw className="mr-1 h-3.5 w-3.5" /> Registar renovação
                     </Button>
                   )}
-                  {canEdit && d.status === "ativo" && (d.doc_type === "limosa" || d.doc_type === "other") && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="h-7 text-xs text-destructive"
-                      onClick={() => {
-                        setCancelling(d);
-                        setCancelReason("");
-                      }}
-                      data-testid="doc-cancel"
-                    >
-                      <Ban className="mr-1 h-3.5 w-3.5" /> Cancelar
-                    </Button>
-                  )}
+                  {canEdit &&
+                    d.status === "ativo" &&
+                    (d.doc_type === "limosa" || d.doc_type === "other") && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-7 text-xs text-destructive"
+                        onClick={() => {
+                          setCancelling(d);
+                          setCancelReason("");
+                        }}
+                        data-testid="doc-cancel"
+                      >
+                        <Ban className="mr-1 h-3.5 w-3.5" /> Cancelar
+                      </Button>
+                    )}
                 </li>
               );
             })}
@@ -413,7 +489,10 @@ export function EmployeeDocumentsPanel({
       ))}
 
       {requesting && (
-        <div className="space-y-2 rounded-lg border border-primary/40 bg-primary/5 p-3" data-testid="doc-request-form">
+        <div
+          className="space-y-2 rounded-lg border border-primary/40 bg-primary/5 p-3"
+          data-testid="doc-request-form"
+        >
           <p className="text-sm font-medium">
             Pedir a renovação de {documentLabel(requesting)}
             {requesting.valid_until ? ` (válido até ${fmt(requesting.valid_until)})` : ""}?
@@ -434,14 +513,22 @@ export function EmployeeDocumentsPanel({
             Avisar o colaborador (pode enviar o documento renovado no Perfil)
           </label>
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setRequesting(null)} disabled={requestMut.isPending}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setRequesting(null)}
+              disabled={requestMut.isPending}
+            >
               Voltar
             </Button>
             <Button
               type="button"
               size="sm"
               disabled={requestMut.isPending}
-              onClick={() => requestMut.mutate({ doc: requesting, note: requestNote, notify: notifyEmployee })}
+              onClick={() =>
+                requestMut.mutate({ doc: requesting, note: requestNote, notify: notifyEmployee })
+              }
               data-testid="doc-request-save"
             >
               {requestMut.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
@@ -452,17 +539,29 @@ export function EmployeeDocumentsPanel({
       )}
 
       {renewing && (
-        <div className="grid gap-3 rounded-lg border border-dashed border-primary/50 p-3 sm:grid-cols-2" data-testid="doc-renew-form">
+        <div
+          className="grid gap-3 rounded-lg border border-dashed border-primary/50 p-3 sm:grid-cols-2"
+          data-testid="doc-renew-form"
+        >
           <p className="text-sm font-medium sm:col-span-2">
-            Renovar {documentLabel(renewing)} (atual até {fmt(renewing.valid_until)}). O atual fica no histórico como substituído.
+            Renovar {documentLabel(renewing)} (atual até {fmt(renewing.valid_until)}). O atual fica
+            no histórico como substituído.
           </p>
           <div className="space-y-1.5">
-            <Label>{renewing.doc_type === "limosa" ? "Nº da nova declaração Limosa" : "Número"}</Label>
-            <Input value={renewForm.number ?? ""} onChange={(e) => setRenewForm((f) => ({ ...f, number: e.target.value }))} />
+            <Label>
+              {renewing.doc_type === "limosa" ? "Nº da nova declaração Limosa" : "Número"}
+            </Label>
+            <Input
+              value={renewForm.number ?? ""}
+              onChange={(e) => setRenewForm((f) => ({ ...f, number: e.target.value }))}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>Observação</Label>
-            <Input value={renewForm.notes ?? ""} onChange={(e) => setRenewForm((f) => ({ ...f, notes: e.target.value }))} />
+            <Input
+              value={renewForm.notes ?? ""}
+              onChange={(e) => setRenewForm((f) => ({ ...f, notes: e.target.value }))}
+            />
           </div>
           <div className="space-y-1.5">
             <Label>{renewing.doc_type === "limosa" ? "Data de início *" : "Válido desde"}</Label>
@@ -481,7 +580,13 @@ export function EmployeeDocumentsPanel({
             />
           </div>
           <div className="flex justify-end gap-2 sm:col-span-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setRenewing(null)} disabled={renewMut.isPending}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setRenewing(null)}
+              disabled={renewMut.isPending}
+            >
               Voltar
             </Button>
             <Button
@@ -499,14 +604,28 @@ export function EmployeeDocumentsPanel({
       )}
 
       {cancelling && (
-        <div className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3" data-testid="doc-cancel-form">
+        <div
+          className="space-y-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3"
+          data-testid="doc-cancel-form"
+        >
           <p className="text-sm font-medium">
             Cancelar {documentLabel(cancelling)}
-            {cancelling.number ? ` · ${cancelling.number}` : ""}? Continua no histórico como cancelado.
+            {cancelling.number ? ` · ${cancelling.number}` : ""}? Continua no histórico como
+            cancelado.
           </p>
-          <Input value={cancelReason} placeholder="Motivo (obrigatório)" onChange={(e) => setCancelReason(e.target.value)} />
+          <Input
+            value={cancelReason}
+            placeholder="Motivo (obrigatório)"
+            onChange={(e) => setCancelReason(e.target.value)}
+          />
           <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setCancelling(null)} disabled={cancelMut.isPending}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setCancelling(null)}
+              disabled={cancelMut.isPending}
+            >
               Voltar
             </Button>
             <Button

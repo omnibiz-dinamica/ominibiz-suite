@@ -20,6 +20,8 @@ import { DocumentExtractionDialog } from "@/components/equipe/DocumentExtraction
 import {
   DEFAULT_TERMINATION_GRACE_DAYS,
   exitBadgeLabel,
+  leaveBadgeLabel,
+  leaveTypeLabel,
   fetchTerminationGraceDays,
   isExplicitlyInactive,
 } from "@/lib/employee-status";
@@ -51,6 +53,9 @@ interface MemberRow {
     sector: string | null;
     status: string | null;
     termination_date: string | null;
+    leave_type?: string | null;
+    leave_start?: string | null;
+    leave_until?: string | null;
   } | null;
 }
 
@@ -172,7 +177,33 @@ function TeamPage() {
         sectorsById = new Map();
       }
 
-      const profileRows = (profs ?? []) as NonNullable<MemberRow["profile"]>[];
+      // SUP-353: datas da licença (consulta à parte; sem o SQL aplicado a lista funciona igual).
+      let leaveById = new Map<string, { leave_type: string | null; leave_start: string | null; leave_until: string | null }>();
+      const onLeaveIds = ((profs ?? []) as Array<{ id: string; status: string | null }>)
+        .filter((p) => p.status === "licenca")
+        .map((p) => p.id);
+      if (onLeaveIds.length > 0) {
+        try {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const { data: leaveRows, error: leaveError } = await (supabase.from("profiles" as never) as any)
+            .select("id, leave_type, leave_start, leave_until")
+            .in("id", onLeaveIds);
+          if (!leaveError) {
+            leaveById = new Map(
+              ((leaveRows ?? []) as Array<{ id: string; leave_type: string | null; leave_start: string | null; leave_until: string | null }>).map(
+                (p) => [p.id, { leave_type: p.leave_type, leave_start: p.leave_start, leave_until: p.leave_until }],
+              ),
+            );
+          }
+        } catch {
+          leaveById = new Map();
+        }
+      }
+
+      const profileRows = ((profs ?? []) as NonNullable<MemberRow["profile"]>[]).map((p) => ({
+        ...p,
+        ...(leaveById.get(p.id) ?? {}),
+      }));
       return (roles ?? []).map((r) => ({
         ...r,
         profile: profileRows.find((p) => p.id === r.user_id)
@@ -732,6 +763,7 @@ function TeamPage() {
           {visibleMembers.map((m) => {
             const active = !isExplicitlyInactive(m.profile);
             const exitBadge = exitBadgeLabel(m.profile, graceDays);
+            const leaveBadge = leaveBadgeLabel(m.profile);
             const isSelf = m.user_id === user?.id;
             const displayName = getMemberDisplayName(m);
             const email = m.profile?.email?.trim() || null;
@@ -770,6 +802,15 @@ function TeamPage() {
                     {!active && (
                       <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
                         inativo
+                      </span>
+                    )}
+                    {active && leaveBadge && (
+                      <span
+                        className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-medium text-sky-900"
+                        data-testid="leave-badge"
+                        title={leaveTypeLabel(m.profile?.leave_type)}
+                      >
+                        {leaveBadge}
                       </span>
                     )}
                     {active && exitBadge && (

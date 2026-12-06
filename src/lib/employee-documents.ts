@@ -2,7 +2,8 @@
  * 06/12/2026 — SUP-2026-000352: regras puras dos documentos do colaborador
  * (estado, agrupamento, validação). Ver EmployeeDocumentsPanel.
  */
-export type EmployeeDocType = "cc" | "tr" | "passport" | "driver_license" | "a1" | "health_card" | "limosa" | "other";
+export type EmployeeDocType =
+  "cc" | "tr" | "passport" | "driver_license" | "a1" | "health_card" | "limosa" | "other";
 
 export type EmployeeDocument = {
   id: string;
@@ -56,10 +57,21 @@ export function documentState(
   return d.valid_until < today ? "caducado" : "valido";
 }
 
-const ORDER: EmployeeDocType[] = ["limosa", "cc", "tr", "passport", "driver_license", "a1", "health_card", "other"];
+const ORDER: EmployeeDocType[] = [
+  "limosa",
+  "cc",
+  "tr",
+  "passport",
+  "driver_license",
+  "a1",
+  "health_card",
+  "other",
+];
 
 /** Um grupo por tipo; dentro, o que está em vigor primeiro e depois o mais recente. */
-export function groupDocuments(docs: EmployeeDocument[]): { key: string; title: string; docs: EmployeeDocument[] }[] {
+export function groupDocuments(
+  docs: EmployeeDocument[],
+): { key: string; title: string; docs: EmployeeDocument[] }[] {
   const rank = (d: EmployeeDocument) => (d.status === "ativo" ? 0 : 1);
   return ORDER.map((t) => {
     const list = docs
@@ -96,10 +108,17 @@ export type RenewalFields = {
 };
 
 /** Dias até à validade (negativo = já caducou); null sem validade. Datas locais YYYY-MM-DD. */
-export function daysUntil(validUntil: string | null | undefined, today: string = new Date().toLocaleDateString("sv-SE")): number | null {
+export function daysUntil(
+  validUntil: string | null | undefined,
+  today: string = new Date().toLocaleDateString("sv-SE"),
+): number | null {
   if (!validUntil) return null;
   const a = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10));
-  const b = Date.UTC(+validUntil.slice(0, 4), +validUntil.slice(5, 7) - 1, +validUntil.slice(8, 10));
+  const b = Date.UTC(
+    +validUntil.slice(0, 4),
+    +validUntil.slice(5, 7) - 1,
+    +validUntil.slice(8, 10),
+  );
   return Math.round((b - a) / 86400000);
 }
 
@@ -135,10 +154,9 @@ export function renewsInPanel(docType: EmployeeDocType): boolean {
 }
 
 /** O que o colaborador vê no Perfil: pedidos da gestão e documentos a ≤30 dias (ou caducados). */
-export function documentsToRenewForEmployee<T extends Pick<EmployeeDocument, "status" | "valid_until"> & RenewalFields>(
-  docs: T[],
-  today: string = new Date().toLocaleDateString("sv-SE"),
-): T[] {
+export function documentsToRenewForEmployee<
+  T extends Pick<EmployeeDocument, "status" | "valid_until"> & RenewalFields,
+>(docs: T[], today: string = new Date().toLocaleDateString("sv-SE")): T[] {
   return docs
     .filter((d) => {
       if (d.status !== "ativo") return false;
@@ -149,7 +167,12 @@ export function documentsToRenewForEmployee<T extends Pick<EmployeeDocument, "st
     .sort((a, b) => (a.valid_until ?? "9999").localeCompare(b.valid_until ?? "9999"));
 }
 
-export type RenewInput = { number?: string; valid_from?: string; valid_until?: string; notes?: string };
+export type RenewInput = {
+  number?: string;
+  valid_from?: string;
+  valid_until?: string;
+  notes?: string;
+};
 
 export function validateRenewal(
   doc: Pick<EmployeeDocument, "doc_type" | "valid_until">,
@@ -157,7 +180,8 @@ export function validateRenewal(
 ): string[] {
   const errors: string[] = [];
   if (!input.valid_until) errors.push("Indique a nova data de fim.");
-  if (doc.doc_type === "limosa" && !input.valid_from) errors.push("A Limosa precisa da data de início.");
+  if (doc.doc_type === "limosa" && !input.valid_from)
+    errors.push("A Limosa precisa da data de início.");
   if (input.valid_from && input.valid_until && input.valid_until < input.valid_from)
     errors.push("A data de fim não pode ser antes do início.");
   if (input.valid_until && doc.valid_until && input.valid_until <= doc.valid_until)
@@ -186,7 +210,12 @@ export function renewalErrorMessage(raw: string): string {
 }
 
 /** Pasta do ficheiro no bucket employee-docs (o colaborador só escreve na sua). */
-export function renewalUploadPath(companyId: string, userId: string, fileName: string, now = Date.now()): string {
+export function renewalUploadPath(
+  companyId: string,
+  userId: string,
+  fileName: string,
+  now = Date.now(),
+): string {
   const safe = fileName.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(-120) || "documento";
   return `${companyId}/${userId}/${now}-renovacao-${safe}`;
 }

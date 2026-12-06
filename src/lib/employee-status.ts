@@ -78,3 +78,103 @@ export async function fetchTerminationGraceDays(companyId: string): Promise<numb
   const v = Number((data as { termination_grace_days?: number } | null)?.termination_grace_days);
   return Number.isFinite(v) && v >= 0 ? v : DEFAULT_TERMINATION_GRACE_DAYS;
 }
+
+/* ------------------------------------------------------------------ */
+/* SUP-2026-000353 (06/12/2026) — estado "Em licença"                  */
+/* Regras no banco: docs/sql/estado_licenca_20261206_aplicar.sql       */
+/* Em licença o colaborador continua ativo (acesso, recibos, folhas).  */
+/* ------------------------------------------------------------------ */
+
+export const LEAVE_TYPES = [
+  { value: "maternidade", label: "Licença de maternidade" },
+  { value: "paternidade", label: "Licença de paternidade" },
+  { value: "parental", label: "Licença parental" },
+  { value: "baixa", label: "Baixa" },
+  { value: "acidente_trabalho", label: "Acidente de trabalho" },
+  { value: "sem_vencimento", label: "Licença sem vencimento" },
+  { value: "outra", label: "Outra licença" },
+] as const;
+
+export type LeaveFields = EmployeeStatusFields & {
+  leave_type?: string | null;
+  leave_start?: string | null;
+  leave_until?: string | null;
+  leave_note?: string | null;
+};
+
+export function leaveTypeLabel(type: string | null | undefined): string {
+  return LEAVE_TYPES.find((t) => t.value === type)?.label ?? "Licença";
+}
+
+/** Em licença num dia (por omissão, hoje). Sem data de fim = licença em aberto. */
+export function isOnLeave(
+  employee: LeaveFields | null | undefined,
+  day = new Date().toLocaleDateString("sv-SE"),
+): boolean {
+  if (!employee || employee.status?.trim().toLocaleLowerCase("pt-BR") !== "licenca") return false;
+  if (employee.leave_start && day < employee.leave_start) return false;
+  return !employee.leave_until || day <= employee.leave_until;
+}
+
+/** Etiqueta da lista: "Em licença até 16/03/2027" (ou "Licença a partir de …"). */
+export function leaveBadgeLabel(
+  employee: LeaveFields | null | undefined,
+  today = new Date().toLocaleDateString("sv-SE"),
+): string | null {
+  if (!employee || employee.status?.trim().toLocaleLowerCase("pt-BR") !== "licenca") return null;
+  if (employee.leave_start && today < employee.leave_start)
+    return `Licença a partir de ${br(employee.leave_start)}`;
+  return employee.leave_until ? `Em licença até ${br(employee.leave_until)}` : "Em licença";
+}
+
+/**
+ * Dias de [start, end] (ou só os dias escolhidos, nas datas personalizadas)
+ * em que o colaborador está de licença. Devolve o primeiro e o último dia em conflito.
+ */
+export function leaveConflict(
+  employee: LeaveFields | null | undefined,
+  rangeStart: string,
+  rangeEnd: string,
+  customDays?: string[] | null,
+): { from: string; to: string } | null {
+  if (
+    !employee ||
+    employee.status?.trim().toLocaleLowerCase("pt-BR") !== "licenca" ||
+    !employee.leave_start
+  )
+    return null;
+  const ls = employee.leave_start;
+  const le = employee.leave_until ?? "9999-12-31";
+  if (customDays && customDays.length > 0) {
+    const hit = customDays.filter((d) => d >= ls && d <= le).sort();
+    return hit.length ? { from: hit[0], to: hit[hit.length - 1] } : null;
+  }
+  const from = rangeStart > ls ? rangeStart : ls;
+  const to = rangeEnd < le ? rangeEnd : le;
+  return from <= to ? { from, to } : null;
+}
+
+export function validateLeave(input: {
+  leave_type?: string;
+  leave_start?: string;
+  leave_until?: string;
+}): string[] {
+  const errors: string[] = [];
+  if (!input.leave_type) errors.push("Escolha o tipo de licença.");
+  if (!input.leave_start) errors.push("Indique a data de início da licença.");
+  if (input.leave_start && input.leave_until && input.leave_until < input.leave_start)
+    errors.push("A data de fim da licença não pode ser antes do início.");
+  return errors;
+}
+
+export function leaveErrorMessage(raw: string): string {
+  if (raw.includes("leave_not_allowed"))
+    return "Só a gestão pode pôr ou tirar um colaborador de licença.";
+  if (raw.includes("profiles_leave_required_check"))
+    return "Indique o tipo e a data de início da licença.";
+  if (raw.includes("profiles_leave_dates_check"))
+    return "A data de fim da licença não pode ser antes do início.";
+  if (raw.includes("profiles_status_check"))
+    return 'O estado "Em licença" ainda não está ativo neste sistema.';
+  return raw;
+}

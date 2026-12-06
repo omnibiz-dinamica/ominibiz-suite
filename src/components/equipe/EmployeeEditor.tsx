@@ -20,6 +20,7 @@ import { EmployeeDocumentsPanel } from "@/components/equipe/EmployeeDocumentsPan
 import { EmployeeAttachmentsTab } from "@/components/equipe/EmployeeAttachmentsTab";
 import { ExitTasksDialog } from "@/components/equipe/ExitTasksDialog";
 import { exportEmployees } from "@/lib/employee-export";
+import { LEAVE_TYPES, leaveErrorMessage, validateLeave } from "@/lib/employee-status";
 
 
 /**
@@ -320,6 +321,12 @@ function TabDadosGerais({
   const [sector, setSector] = useState(str(profile.sector));
   const [addressBe, setAddressBe] = useState(str(profile.address_be));
   const [status, setStatus] = useState(str(profile.status) || (profile.is_active === false ? "inativo" : "ativo"));
+  // SUP-353: só oferece "Em licença" quando o banco já tem os campos (SQL estado_licenca aplicado).
+  const leaveSupported = Object.prototype.hasOwnProperty.call(profile, "leave_type");
+  const [leaveType, setLeaveType] = useState(str(profile.leave_type));
+  const [leaveStart, setLeaveStart] = useState(str(profile.leave_start));
+  const [leaveUntil, setLeaveUntil] = useState(str(profile.leave_until));
+  const [leaveNote, setLeaveNote] = useState(str(profile.leave_note));
   const [role, setRole] = useState<Role>(currentRole);
   const [loading, setLoading] = useState(false);
 
@@ -329,6 +336,13 @@ function TabDadosGerais({
       className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (status === "licenca") {
+          const errors = validateLeave({ leave_type: leaveType, leave_start: leaveStart, leave_until: leaveUntil });
+          if (errors.length > 0) {
+            toast.error(errors.join(" "));
+            return;
+          }
+        }
         setLoading(true);
         try {
           await onSave({
@@ -342,7 +356,16 @@ function TabDadosGerais({
             sector: toNullableString(sector),
             address_be: toNullableString(addressBe),
             status,
-            is_active: status === "ativo",
+            // Em licença continua ativo (acesso, recibos, folhas); só "inativo" desliga.
+            is_active: status !== "inativo",
+            ...(status === "licenca"
+              ? {
+                  leave_type: leaveType,
+                  leave_start: leaveStart,
+                  leave_until: toNullableString(leaveUntil),
+                  leave_note: toNullableString(leaveNote),
+                }
+              : {}),
           });
           if (role !== currentRole) {
             const { error } = await (
@@ -359,7 +382,7 @@ function TabDadosGerais({
           }
           onDone();
         } catch (err) {
-          toast.error((err as Error).message);
+          toast.error(leaveErrorMessage((err as Error).message));
         } finally {
           setLoading(false);
         }
@@ -439,11 +462,45 @@ function TabDadosGerais({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ativo">Ativo</SelectItem>
+                {(leaveSupported || status === "licenca") && <SelectItem value="licenca">Em licença</SelectItem>}
                 <SelectItem value="inativo">Inativo</SelectItem>
               </SelectContent>
             </Select>
           </Field>
         </div>
+        {status === "licenca" && (
+          <div className="grid gap-3 rounded-lg border border-amber-300 bg-amber-50/50 p-3 sm:grid-cols-2" data-testid="leave-fields">
+            <Field label="Tipo de licença *">
+              <Select value={leaveType || "none"} onValueChange={(v) => setLeaveType(v === "none" ? "" : v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Escolha" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">— escolha —</SelectItem>
+                  {LEAVE_TYPES.map((t) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Observação">
+              <Input maxLength={200} value={leaveNote} onChange={(e) => setLeaveNote(e.target.value)} />
+            </Field>
+            <Field label="Início *">
+              <Input type="date" value={leaveStart} onChange={(e) => setLeaveStart(e.target.value)} />
+            </Field>
+            <Field label="Até (último dia)">
+              <Input type="date" value={leaveUntil} onChange={(e) => setLeaveUntil(e.target.value)} />
+            </Field>
+            <p className="text-xs text-muted-foreground sm:col-span-2">
+              Durante a licença o colaborador continua ativo (acesso, recibos e folhas). As tarefas desses dias não
+              contam como falta automática e, ao criar tarefas para ele, o sistema pede confirmação. No dia seguinte ao
+              fim, volta sozinho a "Ativo" e a gestão é avisada.
+            </p>
+          </div>
+        )}
         <Field label="Papel no sistema">
           <Select value={role} onValueChange={(v) => setRole(v as Role)}>
             <SelectTrigger>
