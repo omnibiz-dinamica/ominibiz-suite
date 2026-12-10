@@ -294,6 +294,7 @@ export const enNotifications: Record<string, string> = {
   "Documento assinado": "Document signed",
   "Documento lido": "Document read",
   "Mensagem da gestão": "Message from management",
+  "Sobreposta com": "Overlaps with",
   "Soma de férias por colaborador": "Vacation total per employee",
   "Soma de férias": "Vacation total",
   "Soma férias": "Total",

@@ -1,6 +1,6 @@
 // Tarefas · calendário (dia/semana/mês) e cartões de tarefa/férias (extraído de app.tarefas.tsx).
 
-import { useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { RecordHistoryMenu } from "@/components/history/RecordHistoryMenu";
@@ -20,6 +20,20 @@ import { ClientOption, clientAddressCache, taskClientInstructions, taskHeading, 
 import type { CSSProperties } from "react";
 import { FilterChip, TaskRefusalHistory, PauseSummary, ActionButton, CompletionNoteBlock, ClientFilterEmptyState } from "./list";
 import { tr } from "@/i18n";
+import { findOverlappingTasks } from "@/lib/tasks/schedule-conflicts";
+
+/* SUP-2026-000348 (10/12/2026): tarefas sobrepostas a vermelho enquanto o problema existir. */
+const OverlapContext = createContext<Map<string, TaskRow[]>>(new Map());
+function useTaskOverlaps(taskId: string): TaskRow[] {
+  return useContext(OverlapContext).get(taskId) ?? [];
+}
+function overlapTitle(others: TaskRow[]): string {
+  if (others.length === 0) return "";
+  const list = others
+    .map((o) => `${formatWallTime(o.scheduled_for)}–${formatWallTime(o.scheduled_end)} ${taskHeading(o)}`)
+    .join("; ");
+  return `\n⚠ ${tr("Sobreposta com")}: ${list}`;
+}
 
 /** 24/11/2026: evento do arrastar com o dedo (tablet/telemóvel sem arrastar nativo). */
 export const TOUCH_DROP_EVENT = "omnibiz:task-touch-drop";
@@ -95,7 +109,16 @@ export function startTouchTaskDrag(event: React.PointerEvent<HTMLElement>, taskI
   window.addEventListener("pointercancel", finish);
 }
 
-export function TaskPlanningCalendar({
+export function TaskPlanningCalendar(props: Parameters<typeof TaskPlanningCalendarInner>[0]) {
+  const overlaps = useMemo(() => findOverlappingTasks(props.tasks), [props.tasks]);
+  return (
+    <OverlapContext.Provider value={overlaps}>
+      <TaskPlanningCalendarInner {...props} />
+    </OverlapContext.Provider>
+  );
+}
+
+function TaskPlanningCalendarInner({
   tasks,
   vacations,
   members,
@@ -730,18 +753,26 @@ export function TaskClientDetails({ task }: { task: { client_id?: string | null 
 export function MiniTaskChip({ task, startedAt, onClick }: { task: TaskRow; startedAt?: string; onClick: () => void }) {
   const start = formatWallTime(task.scheduled_for);
   const lateMinutes = startedLateMinutes(task, startedAt);
+  const overlaps = useTaskOverlaps(task.id);
+  const overlapped = overlaps.length > 0;
   return (
     <RecordHistoryMenu entityType="task" entityId={task.id} related={[{ type: "recurrence", id: task.recurrence_id }]} title={task.title}>
     <button
       data-task-id={task.id}
+      data-overlap={overlapped ? "true" : undefined}
       type="button"
       draggable={false}
       onClick={onClick}
-      className="block w-full truncate rounded-md bg-primary/10 px-2 py-1 text-left text-[11px] font-medium text-primary hover:bg-primary/15"
+      className={
+        overlapped
+          ? "block w-full truncate rounded-md border border-red-300 bg-red-100 px-2 py-1 text-left text-[11px] font-medium text-red-800 hover:bg-red-200"
+          : "block w-full truncate rounded-md bg-primary/10 px-2 py-1 text-left text-[11px] font-medium text-primary hover:bg-primary/15"
+      }
       title={
-        lateMinutes != null
+        (lateMinutes != null
           ? `${taskHeading(task)} · Início com atraso · ${formatStartedLateMinutes(lateMinutes)}${taskClientInstructions(task) ? `\nInstruções: ${taskClientInstructions(task)}` : ""}${task.description ? `\nAnotação: ${task.description}` : ""}`
-          : `${taskHeading(task)}${taskClientInstructions(task) ? `\nInstruções: ${taskClientInstructions(task)}` : ""}${task.description ? `\nAnotação: ${task.description}` : ""}`
+          : `${taskHeading(task)}${taskClientInstructions(task) ? `\nInstruções: ${taskClientInstructions(task)}` : ""}${task.description ? `\nAnotação: ${task.description}` : ""}`) +
+        overlapTitle(overlaps)
       }
     >
       {start ? `${start} ` : ""}
@@ -785,7 +816,16 @@ export function CalendarVacationCard({ vacation }: { vacation: ApprovedVacation 
   );
 }
 
-export function TaskCalendar({
+export function TaskCalendar(props: Parameters<typeof TaskCalendarInner>[0]) {
+  const overlaps = useMemo(() => findOverlappingTasks(props.tasks), [props.tasks]);
+  return (
+    <OverlapContext.Provider value={overlaps}>
+      <TaskCalendarInner {...props} />
+    </OverlapContext.Provider>
+  );
+}
+
+function TaskCalendarInner({
   tasks,
   members,
   clients,
@@ -969,12 +1009,19 @@ export function CalendarTaskCard({
   const cancellation = currentTaskCancellation(task);
 
   const [actionsOpen, setActionsOpen] = useState(false);
+  const overlaps = useTaskOverlaps(task.id);
 
   return (
     <RecordHistoryMenu entityType="task" entityId={task.id} related={[{ type: "recurrence", id: task.recurrence_id }]} title={task.title}>
     <li
       data-task-id={task.id}
-      className="space-y-2 px-3 py-3"
+      data-overlap={overlaps.length > 0 ? "true" : undefined}
+      className={
+        overlaps.length > 0
+          ? "space-y-2 border-l-4 border-red-500 bg-red-50 px-3 py-3 dark:bg-red-950/30"
+          : "space-y-2 px-3 py-3"
+      }
+      title={overlaps.length > 0 ? overlapTitle(overlaps).trim() : undefined}
       draggable={isManager}
       onDragStart={(event) => {
         if (!isManager) return;

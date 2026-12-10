@@ -298,6 +298,7 @@ export const nlNotifications: Record<string, string> = {
   "Documento assinado": "Document ondertekend",
   "Documento lido": "Document gelezen",
   "Mensagem da gestão": "Bericht van het management",
+  "Sobreposta com": "Overlapt met",
   "Soma de férias por colaborador": "Totaal verlof per medewerker",
   "Soma de férias": "Totaal verlof",
   "Soma férias": "Totaal",

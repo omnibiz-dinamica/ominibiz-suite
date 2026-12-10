@@ -298,6 +298,7 @@ export const frNotifications: Record<string, string> = {
   "Documento assinado": "Document signé",
   "Documento lido": "Document lu",
   "Mensagem da gestão": "Message de la direction",
+  "Sobreposta com": "Chevauche",
   "Soma de férias por colaborador": "Total des congés par collaborateur",
   "Soma de férias": "Total des congés",
   "Soma férias": "Total",
