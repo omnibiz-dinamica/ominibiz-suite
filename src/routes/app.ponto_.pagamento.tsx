@@ -39,6 +39,8 @@ import {
   type TimesheetStatus,
 } from "@/lib/timesheet";
 import { missingEmployeeRate } from "@/lib/ponto/day-type-summary";
+import { supabase } from "@/integrations/supabase/client";
+import { jobOptions, matchesJob, NO_JOB } from "@/lib/ponto/job-filter";
 import {
   addAdjustment,
   attachExpenses,
@@ -78,6 +80,8 @@ function PaymentSummaryPage() {
   const [month, setMonth] = useState(prev.getUTCMonth() + 1);
   const [onlyFinal, setOnlyFinal] = useState<"final" | "all">("final");
   const [search, setSearch] = useState("");
+  // 10/12/2026: filtrar também por Cargo / Função (campo da ficha do funcionário).
+  const [jobFilter, setJobFilter] = useState<string>("all");
   const [advanceFor, setAdvanceFor] = useState<PaymentEmployee | null>(null);
   const [adjustFor, setAdjustFor] = useState<PaymentEmployee | null>(null);
 
@@ -89,12 +93,38 @@ function PaymentSummaryPage() {
   });
   const currency = q.data?.currency ?? "EUR";
 
+  const employeeIds = useMemo(
+    () => (q.data?.employees ?? []).map((e) => e.employee_id),
+    [q.data],
+  );
+  const jobsQ = useQuery({
+    queryKey: ["payment-summary-jobs", currentCompanyId, employeeIds.join(",")],
+    enabled: !!currentCompanyId && employeeIds.length > 0,
+    queryFn: async () => {
+      const jobs = new Map<string, string | null>();
+      for (let i = 0; i < employeeIds.length; i += 200) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id, job_title")
+          .in("id", employeeIds.slice(i, i + 200));
+        if (error) throw new Error(error.message);
+        for (const p of (data ?? []) as { id: string; job_title: string | null }[]) jobs.set(p.id, p.job_title);
+      }
+      return jobs;
+    },
+  });
+  const jobs = jobsQ.data ?? new Map<string, string | null>();
+  const jobChoices = useMemo(() => jobOptions(employeeIds, jobs), [employeeIds, jobs]);
+
   const employees = useMemo(() => {
     const words = norm(search).split(/\s+/).filter(Boolean);
     return (q.data?.employees ?? []).filter(
-      (e) => (onlyFinal === "all" || e.final) && words.every((w) => norm(e.full_name).includes(w)),
+      (e) =>
+        (onlyFinal === "all" || e.final) &&
+        words.every((w) => norm(e.full_name).includes(w)) &&
+        (jobFilter === "all" || matchesJob(jobs.get(e.employee_id), jobFilter)),
     );
-  }, [q.data, onlyFinal, search]);
+  }, [q.data, onlyFinal, search, jobFilter, jobs]);
   const totals = useMemo(
     () =>
       employees.reduce(
@@ -178,7 +208,7 @@ function PaymentSummaryPage() {
         </div>
       </div>
 
-      <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
+      <div className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5 print:hidden">
         <div className="space-y-1.5">
           <Label>Ano</Label>
           <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
@@ -220,6 +250,23 @@ function PaymentSummaryPage() {
             <SelectContent>
               <SelectItem value="final">Só fechadas / enviadas à contabilidade</SelectItem>
               <SelectItem value="all">Todas (com provisórias)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-1.5">
+          <Label>Cargo / Função</Label>
+          <Select value={jobFilter} onValueChange={setJobFilter} disabled={jobsQ.isLoading}>
+            <SelectTrigger aria-label="Filtrar por cargo ou função" data-testid="pay-job-filter">
+              <SelectValue placeholder="Todos os cargos / funções" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos os cargos / funções</SelectItem>
+              {jobChoices.options.map((o) => (
+                <SelectItem key={o.key} value={o.key}>
+                  {o.label}
+                </SelectItem>
+              ))}
+              {jobChoices.hasEmpty && <SelectItem value={NO_JOB}>Sem cargo / função</SelectItem>}
             </SelectContent>
           </Select>
         </div>
