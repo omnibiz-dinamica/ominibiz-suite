@@ -1,10 +1,11 @@
 // Tarefas · calendário (dia/semana/mês) e cartões de tarefa/férias (extraído de app.tarefas.tsx).
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { RecordHistoryMenu } from "@/components/history/RecordHistoryMenu";
-import { GripVertical, Clock, Pencil, Repeat, UserCog, Users, Trash2, CalendarDays, Building2, ChevronLeft, ChevronRight, FileText, Info as InfoIcon, MapPin as MapPinIcon, ChevronDown as ChevronDownIcon, StickyNote, FileDown } from "lucide-react";
+import { Lock, GripVertical, Clock, Pencil, Repeat, UserCog, Users, Trash2, CalendarDays, Building2, ChevronLeft, ChevronRight, FileText, Info as InfoIcon, MapPin as MapPinIcon, ChevronDown as ChevronDownIcon, StickyNote, FileDown } from "lucide-react";
 import { STATUS_LABELS, STATUS_TONE, type TaskRow, availableActions, formatStartedLateMinutes, isVisuallyLate, resolveOperationalStatus, startedLateMinutes, AUTO_RECURRENCE_BADGE_LABEL, AUTO_RECURRENCE_BADGE_TITLE } from "@/lib/tasks";
 
 import { currentTaskCancellation, currentTaskRefusal } from "@/lib/task-refusal-view";
@@ -24,6 +25,48 @@ import { findOverlappingTasks } from "@/lib/tasks/schedule-conflicts";
 
 /* SUP-2026-000348 (10/12/2026): tarefas sobrepostas a vermelho enquanto o problema existir. */
 const OverlapContext = createContext<Map<string, TaskRow[]>>(new Map());
+/* SUP-2026-000350: tarefas com notas da gestão (só gestores; sem o SQL fica vazio). */
+const ManagerNotesContext = createContext<Set<string>>(new Set());
+function useManagerNoteIds(tasks: TaskRow[]): Set<string> {
+  const { isManager, isOwner, isSuperAdmin } = useAuth();
+  const allowed = isManager || isOwner || isSuperAdmin;
+  const ids = useMemo(() => tasks.map((t) => t.id).sort(), [tasks]);
+  const q = useQuery({
+    queryKey: ["task-manager-note-ids", ids.length, ids[0] ?? "", ids[ids.length - 1] ?? ""],
+    enabled: allowed && ids.length > 0,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const found = new Set<string>();
+      for (let i = 0; i < ids.length; i += 200) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { data, error } = await (supabase as any)
+          .from("task_manager_notes")
+          .select("task_id")
+          .in("task_id", ids.slice(i, i + 200));
+        if (error) return found; // tabela ainda não existe ou sem permissão: sem ícone
+        for (const r of (data ?? []) as { task_id: string }[]) found.add(r.task_id);
+      }
+      return found;
+    },
+  });
+  return q.data ?? new Set<string>();
+}
+function ManagerNoteBadge({ taskId }: { taskId: string }) {
+  if (!useContext(ManagerNotesContext).has(taskId)) return null;
+  return (
+    <div
+      className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800"
+      title={tr("Há notas da gestão nesta tarefa (abra a tarefa para ver)")}
+      data-testid="task-manager-note-badge"
+    >
+      <Lock className="h-3 w-3" aria-hidden /> {tr("Notas da gestão")}
+    </div>
+  );
+}
+function ManagerNoteIcon({ taskId }: { taskId: string }) {
+  if (!useContext(ManagerNotesContext).has(taskId)) return null;
+  return <Lock className="mr-0.5 inline h-3 w-3 align-[-2px] text-amber-700" aria-label={tr("Tem notas da gestão")} />;
+}
 function useTaskOverlaps(taskId: string): TaskRow[] {
   return useContext(OverlapContext).get(taskId) ?? [];
 }
@@ -111,9 +154,12 @@ export function startTouchTaskDrag(event: React.PointerEvent<HTMLElement>, taskI
 
 export function TaskPlanningCalendar(props: Parameters<typeof TaskPlanningCalendarInner>[0]) {
   const overlaps = useMemo(() => findOverlappingTasks(props.tasks), [props.tasks]);
+  const noteIds = useManagerNoteIds(props.tasks);
   return (
     <OverlapContext.Provider value={overlaps}>
-      <TaskPlanningCalendarInner {...props} />
+      <ManagerNotesContext.Provider value={noteIds}>
+        <TaskPlanningCalendarInner {...props} />
+      </ManagerNotesContext.Provider>
     </OverlapContext.Provider>
   );
 }
@@ -783,6 +829,7 @@ export function MiniTaskChip({ task, startedAt, onClick }: { task: TaskRow; star
       {task.description ? (
         <StickyNote className="mr-0.5 inline h-3 w-3 align-[-2px]" aria-label={tr("Tem anotação")} />
       ) : null}
+      <ManagerNoteIcon taskId={task.id} />
       {taskHeading(task)}
     </button>
     </RecordHistoryMenu>
@@ -818,9 +865,12 @@ export function CalendarVacationCard({ vacation }: { vacation: ApprovedVacation 
 
 export function TaskCalendar(props: Parameters<typeof TaskCalendarInner>[0]) {
   const overlaps = useMemo(() => findOverlappingTasks(props.tasks), [props.tasks]);
+  const noteIds = useManagerNoteIds(props.tasks);
   return (
     <OverlapContext.Provider value={overlaps}>
-      <TaskCalendarInner {...props} />
+      <ManagerNotesContext.Provider value={noteIds}>
+        <TaskCalendarInner {...props} />
+      </ManagerNotesContext.Provider>
     </OverlapContext.Provider>
   );
 }
@@ -1130,6 +1180,7 @@ export function CalendarTaskCard({
           <span className="whitespace-pre-wrap break-words">{task.description}</span>
         </div>
       )}
+      <ManagerNoteBadge taskId={task.id} />
       {refusal && (
         <div className="space-y-0.5 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1.5 text-[11px]">
           <div className="font-semibold uppercase tracking-wide text-destructive">

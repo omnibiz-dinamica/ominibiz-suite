@@ -57,6 +57,7 @@ import { applyGroupRebalance, snapshotGroupForRebalance } from "./rebalance";
 import { applyPushMoves, fetchPushDayTasks, planPushSchedule, wallDayBounds, type PushMove, type PushPlan } from "@/lib/tasks/push-schedule";
 import type { SavedTasksResult } from "@/lib/tasks/fresh-tasks";
 import { leaveConflict, leaveTypeLabel, type LeaveFields } from "@/lib/employee-status";
+import { TaskManagerNotes } from "@/components/tasks/TaskManagerNotes";
 
 export function taskSaveErrorMessage(error: unknown): string {
   const technicalError = (error && typeof error === "object" ? error : {}) as {
@@ -1710,6 +1711,8 @@ export function TaskForm({
               {initial?.recurrence_id ? " Aqui fica só nesta data." : ""}
             </p>
           </div>
+          {/* SUP-350: notas só para a gestão (o funcionário não vê). */}
+          {initial?.id && <TaskManagerNotes taskId={initial.id} companyId={companyId} />}
           {!initial && (
             <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
