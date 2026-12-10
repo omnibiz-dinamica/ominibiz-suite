@@ -145,6 +145,29 @@ export async function punchAdminVoidForRedo(id: string, reason: string): Promise
   return data as AdminTimeEntry;
 }
 
+/** Passa um ponto fechado para a tarefa certa do mesmo funcionário (passo 4, 10/12/2026). */
+export async function punchAdminMoveToTask(id: string, taskId: string, reason: string): Promise<AdminTimeEntry> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase.rpc as any)("punch_admin_move_to_task", {
+    _id: id,
+    _task_id: taskId,
+    _reason: reason,
+  });
+  if (error) throw error;
+  return data as AdminTimeEntry;
+}
+
+/** Desfaz a anulação de um ponto com os valores guardados no histórico (passo 4, 10/12/2026). */
+export async function punchAdminRestoreVoid(id: string, reason: string): Promise<AdminTimeEntry> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase.rpc as any)("punch_admin_restore_void", {
+    _id: id,
+    _reason: reason,
+  });
+  if (error) throw error;
+  return data as AdminTimeEntry;
+}
+
 export async function punchPaidLeaveCreate(
   payload: { company_id: string; user_id: string; date: string; minutes: number; notes?: string | null },
   reason: string,

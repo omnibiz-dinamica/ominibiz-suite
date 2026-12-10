@@ -35,6 +35,8 @@ import {
   AlertCircle,
   Plane,
   UserX,
+  ArrowRightLeft,
+  Undo2,
 } from "lucide-react";
 import { PunchEditorDrawer } from "@/components/ponto/PunchEditorDrawer";
 import { PunchAuditDrawer } from "@/components/ponto/PunchAuditDrawer";
@@ -42,11 +44,12 @@ import { PunchGeoDrawer } from "@/components/ponto/PunchGeoDrawer";
 import { TaskAbsenceAuditDrawer } from "@/components/ponto/TaskAbsenceAuditDrawer";
 import { MarkAbsentDialog } from "@/components/tasks/MarkAbsentDialog";
 import { OpenPunchPanel } from "@/components/ponto/OpenPunchPanel";
+import { PunchCorrectionDialog, type PunchCorrectionMode } from "@/components/ponto/PunchCorrectionDialog";
+import { VoidedPunchesDialog } from "@/components/ponto/VoidedPunchesDialog";
 import {
   listOperationalPunches,
   ORIGIN_LABEL,
   ORIGIN_TONE,
-  punchAdminVoidForRedo,
   type OperationalPunchRow,
 } from "@/lib/punch-admin";
 import { formatPauseList, type TimeEntryPauseRow } from "@/lib/punch/pause";
@@ -637,49 +640,18 @@ function GestaoPonto() {
   };
   const openTaskAudit = (r: Row) => setTaskAuditTarget(r);
 
-  const voidMut = useMutation({
-    mutationFn: async ({ id, reason, row }: { id: string; reason: string; row: Row }) => {
-      const res = await punchAdminVoidForRedo(id, reason);
-      // Notificação não bloqueante para o funcionário.
-      if (row.task_id) {
-        try {
-          const { error } = await supabase.from("notifications" as never).insert({
-            company_id: row.company_id,
-            user_id: row.user_id,
-            task_id: row.task_id,
-            event: "task_assigned",
-            title: "Ponto devolvido para correção",
-            body: reason,
-            priority: "alta",
-          } as never);
-          if (error) console.warn("Falha ao notificar devolução de ponto:", error.message);
-        } catch (e) {
-          console.warn("Falha ao notificar devolução de ponto:", e);
-        }
-      }
-      return res;
-    },
-    onSuccess: () => {
-      toast.success("Ponto devolvido para refazer");
-      qc.invalidateQueries({ queryKey: ["punch-admin-list"] });
-      qc.invalidateQueries({ queryKey: ["punch-audit"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
+  // Passo 4 (10/12/2026): anular / mover / restaurar com janela própria. O banco
+  // envia uma única notificação ao funcionário (já não se insere outra aqui).
+  const [correction, setCorrection] = useState<{ mode: PunchCorrectionMode; row: Row } | null>(null);
+  const [voidedOpen, setVoidedOpen] = useState(false);
   const requestVoid = (r: Row) => {
     if (r.voided_at) {
-      toast.info("Este ponto ja foi anulado.");
+      toast.info("Este ponto já foi anulado.");
       return;
     }
-    const reason = window.prompt("Informe o motivo para devolver este ponto ao funcionario refazer:");
-    if (!reason) return;
-    if (reason.trim().length < 5) {
-      toast.error("Informe um motivo com pelo menos 5 caracteres.");
-      return;
-    }
-    voidMut.mutate({ id: r.id, reason: reason.trim(), row: r });
+    setCorrection({ mode: "void", row: r });
   };
+  const requestMove = (r: Row) => setCorrection({ mode: "move", row: r });
 
   const { data: company } = useQuery({
     queryKey: ["company-branding", currentCompanyId],
@@ -939,6 +911,9 @@ function GestaoPonto() {
           </Button>
           <Button variant="outline" size="sm" onClick={() => handleExport("pdf")}>
             <FileDown className="mr-2 h-4 w-4" /> PDF
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => setVoidedOpen(true)} data-testid="open-voided-punches">
+            <Undo2 className="mr-2 h-4 w-4" /> Pontos anulados
           </Button>
           <Button variant="outline" onClick={() => openCreate("paid_leave")}>
             <CalendarCheck className="mr-1 h-4 w-4" /> Folga remunerada
@@ -1345,9 +1320,18 @@ function GestaoPonto() {
                             ) : (
                               !r.voided_at &&
                               r.entry_kind !== "paid_leave" && (
-                                <DropdownMenuItem onClick={() => requestVoid(r)} disabled={voidMut.isPending}>
-                                  <RotateCcw className="mr-2 h-4 w-4" /> Devolver para refazer
-                                </DropdownMenuItem>
+                                <>
+                                  <DropdownMenuItem
+                                    onClick={() => requestMove(r)}
+                                    disabled={!r.ended_at}
+                                    title={!r.ended_at ? "Feche o ponto antes de o mover" : undefined}
+                                  >
+                                    <ArrowRightLeft className="mr-2 h-4 w-4" /> Mover para outra tarefa
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem onClick={() => requestVoid(r)}>
+                                    <RotateCcw className="mr-2 h-4 w-4" /> Devolver para refazer
+                                  </DropdownMenuItem>
+                                </>
                               )
                             )}
                             <DropdownMenuItem onClick={() => (isAbsence(r) ? openTaskAudit(r) : openAudit(r))}>
@@ -1451,6 +1435,37 @@ function GestaoPonto() {
           setAbsenceEditTarget(null);
           qc.invalidateQueries({ queryKey: ["punch-admin-list"] });
         }}
+      />
+      <PunchCorrectionDialog
+        open={!!correction}
+        onOpenChange={(open) => !open && setCorrection(null)}
+        mode={correction?.mode ?? "void"}
+        entry={
+          correction
+            ? {
+                id: correction.row.id,
+                company_id: correction.row.company_id,
+                user_id: correction.row.user_id,
+                task_id: correction.row.task_id,
+                started_at: correction.row.started_at,
+                ended_at: correction.row.ended_at,
+                effective_minutes: correction.row.effective_minutes,
+                entry_kind: correction.row.entry_kind ?? "work",
+                voided_at: correction.row.voided_at ?? null,
+                void_reason: correction.row.void_reason ?? null,
+                taskTitle: correction.row.tasks?.title ?? null,
+                employeeName: correction.row.profiles?.full_name ?? null,
+              }
+            : null
+        }
+        timeZone={correction ? rowTz(correction.row) : companyTz}
+        onDone={() => qc.invalidateQueries({ queryKey: [RECONCILIATION_QUERY_KEY] })}
+      />
+      <VoidedPunchesDialog
+        open={voidedOpen}
+        onOpenChange={setVoidedOpen}
+        companyId={currentCompanyId}
+        timeZone={companyTz}
       />
       <TaskAbsenceAuditDrawer
         open={!!taskAuditTarget}
