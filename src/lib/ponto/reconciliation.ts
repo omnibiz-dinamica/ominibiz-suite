@@ -11,6 +11,9 @@
  * (timesheet_reconciliation_list / timesheet_reconciliation_decide).
  */
 import { supabase } from "@/integrations/supabase/client";
+import { isCoifaAutoOk } from "@/lib/ponto/coifa-rule";
+
+export { COIFA_AUTO_OK_MINUTES, isCoifaAutoOk } from "@/lib/ponto/coifa-rule";
 
 export type ReconciliationStatus = "ok" | "pendente" | "validated" | "ignored" | "aberto";
 export type ReconciliationAction = "validate" | "ignore" | "edit" | "launch" | "reset";
@@ -108,10 +111,16 @@ export function formatHours(minutes: number | null | undefined): string {
 }
 
 export function statusLabel(
-  row: Pick<ReconciliationRow, "status" | "kind"> & { diff_minutes?: number | null },
+  row: Pick<ReconciliationRow, "status" | "kind"> & {
+    diff_minutes?: number | null;
+    client_name?: string | null;
+    planned_minutes?: number | null;
+    real_minutes?: number | null;
+  },
 ): string {
   switch (row.status) {
     case "ok":
+      if (isCoifaAutoOk(row)) return "Coifa · 4h ou mais";
       // SUP-299: até 30 min de diferença (e horários a menos de 15 min) não pede decisão.
       return row.diff_minutes ? "Dentro da tolerância" : "Sem diferença";
     case "aberto":
