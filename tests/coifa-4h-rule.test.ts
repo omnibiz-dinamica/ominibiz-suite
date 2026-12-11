@@ -25,3 +25,19 @@ describe("Conferência — Coifa com 4 h ou mais fica OK (Marco, 11/12/2026)", (
     expect(undo).toContain("EXECUTE b.def");
   });
 });
+
+describe("Fechamento — o gestor vê o pedido de correção (Marco, 11/12/2026)", () => {
+  test("texto com data, motivo e o que fazer", async () => {
+    const { correctionRequestText } = await import("../src/lib/ponto/correction-request");
+    const t = correctionRequestText("Dias trocados", "2026-12-06T11:54:58Z");
+    expect(t.title).toBe("Pedido de correção do funcionário (06/12/2026, 12:54)");
+    expect(t.reason).toBe("Dias trocados");
+    expect(correctionRequestText("  ", null).reason).toContain("não escreveu");
+  });
+  test("a folha mostra o aviso só quando está a aguardar correção", () => {
+    const src = readFileSync("src/components/ponto/TimesheetViewerDialog.tsx", "utf8");
+    expect(src).toContain('row.status === "aguardando_correcao"');
+    expect(src).toContain("correction_reason, correction_requested_at");
+    expect(src).toContain('data-testid="correction-request"');
+  });
+});

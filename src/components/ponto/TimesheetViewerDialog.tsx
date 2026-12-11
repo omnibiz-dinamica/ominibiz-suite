@@ -6,6 +6,8 @@
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { correctionRequestText } from "@/lib/ponto/correction-request";
 import { TimesheetCorrectionEditor } from "@/components/ponto/TimesheetCorrectionEditor";
 import { Dialog, DialogContent, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -98,6 +100,26 @@ export function TimesheetViewerDialog({
     },
   });
 
+  // 11/12/2026 (Marco, V-clean): o gestor não via o que o funcionário pediu
+  // para corrigir. O texto está em timesheet_periods.correction_reason.
+  const correction = useQuery({
+    queryKey: ["timesheet-correction-request", row?.period_id],
+    enabled: !!row && row.status === "aguardando_correcao",
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("timesheet_periods")
+        .select("correction_reason, correction_requested_at")
+        .eq("id", row!.period_id)
+        .maybeSingle();
+      if (error) throw error;
+      return data as { correction_reason: string | null; correction_requested_at: string | null } | null;
+    },
+  });
+  const correctionText =
+    row?.status === "aguardando_correcao"
+      ? correctionRequestText(correction.data?.correction_reason, correction.data?.correction_requested_at)
+      : null;
+
   const exportPdf = async (mode: "print" | "download") => {
     if (!row) return;
     try {
@@ -135,6 +157,17 @@ export function TimesheetViewerDialog({
             <div className="text-sm text-muted-foreground">Carregando...</div>
           ) : snap.data ? (
             <div className="space-y-4">
+              {correctionText && (
+                <div
+                  role="alert"
+                  data-testid="correction-request"
+                  className="rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm"
+                >
+                  <div className="font-medium text-destructive">{correctionText.title}</div>
+                  <div className="mt-1 whitespace-pre-wrap">{correctionText.reason}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{correctionText.hint}</div>
+                </div>
+              )}
               {(() => {
                 const notice = signatureNotice({
                   signedAt: row?.signed_at,
