@@ -1,6 +1,8 @@
 /**
  * Abrir o mês para conferência só para os funcionários escolhidos.
  * (10/11/2026: o botão antigo avisava TODOS os funcionários de uma vez.)
+ * 11/12/2026: filtro "Empresa (cargo / função)" para escolher, por exemplo,
+ * todos da Letras Modestas de uma vez (a empresa está em profiles.job_title).
  */
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -11,6 +13,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { employerOptions, matchesEmployer } from "@/lib/ponto/closing-employer";
 import { TIMESHEET_STATUS_LABEL, monthLabel, type TimesheetStatus } from "@/lib/timesheet";
 
 interface Member {
@@ -43,6 +47,7 @@ export function OpenMonthDialog({
 }: Props) {
   const [picked, setPicked] = useState<string[]>([]);
   const [q, setQ] = useState("");
+  const [employer, setEmployer] = useState("all");
 
   const members = useQuery({
     queryKey: ["open-month-members", companyId],
@@ -57,16 +62,45 @@ export function OpenMonthDialog({
     },
   });
 
+  // Empresa de cada funcionário (campo "Cargo / função" do cadastro).
+  const memberIds = useMemo(() => (members.data ?? []).map((m) => m.id), [members.data]);
+  const jobs = useQuery({
+    queryKey: ["open-month-jobs", companyId, memberIds.join(",")],
+    enabled: open && memberIds.length > 0,
+    queryFn: async () => {
+      const map = new Map<string, string | null>();
+      for (let i = 0; i < memberIds.length; i += 200) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("id, job_title")
+          .in("id", memberIds.slice(i, i + 200));
+        if (error) throw error;
+        for (const r of (data ?? []) as { id: string; job_title: string | null }[]) map.set(r.id, r.job_title);
+      }
+      return map;
+    },
+  });
+  const jobOf = (id: string) => jobs.data?.get(id) ?? null;
+  const employers = useMemo(
+    () => employerOptions((members.data ?? []).map((m) => ({ job_title: jobs.data?.get(m.id) ?? null }))),
+    [members.data, jobs.data],
+  );
+
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return (members.data ?? []).filter((m) => !term || m.full_name.toLowerCase().includes(term));
-  }, [members.data, q]);
+    return (members.data ?? []).filter(
+      (m) =>
+        (!term || m.full_name.toLowerCase().includes(term)) &&
+        matchesEmployer(jobs.data?.get(m.id) ?? null, employer),
+    );
+  }, [members.data, jobs.data, q, employer]);
   const selectable = list.filter((m) => !existing.has(m.id));
 
   const close = (v: boolean) => {
     if (!v) {
       setPicked([]);
       setQ("");
+      setEmployer("all");
     }
     onOpenChange(v);
   };
@@ -91,6 +125,21 @@ export function OpenMonthDialog({
                 aria-label="Procurar funcionário"
               />
             </div>
+            {employers.length > 0 && (
+              <Select value={employer} onValueChange={setEmployer}>
+                <SelectTrigger className="w-auto min-w-[11rem]" aria-label="Filtrar por empresa (cargo / função)">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas as empresas</SelectItem>
+                  {employers.map((e) => (
+                    <SelectItem key={e.key} value={e.key}>
+                      {e.label} ({e.count})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             <Button
               variant="outline"
               size="sm"
@@ -99,7 +148,7 @@ export function OpenMonthDialog({
                 setPicked(Array.from(new Set([...picked, ...selectable.map((m) => m.id)])))
               }
             >
-              Selecionar todos
+              {employer === "all" ? "Selecionar todos" : "Selecionar todos desta empresa"}
             </Button>
             <Button
               variant="ghost"
@@ -135,6 +184,9 @@ export function OpenMonthDialog({
                     />
                     <label htmlFor={`om-${m.id}`} className="flex-1 cursor-pointer">
                       {m.full_name}
+                      {jobOf(m.id) && (
+                        <span className="ml-2 text-xs text-muted-foreground">{jobOf(m.id)}</span>
+                      )}
                     </label>
                     {st && (
                       <Badge variant="secondary">Já aberto · {TIMESHEET_STATUS_LABEL[st]}</Badge>
