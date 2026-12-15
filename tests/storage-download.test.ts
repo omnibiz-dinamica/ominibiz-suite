@@ -16,6 +16,8 @@ describe("Perfil · baixar documentos direto no formato guardado", () => {
     expect(card).not.toContain("window.open");
     expect(card).toContain('downloadFromStorage("employee-docs"');
     const lib = readFileSync(new URL("../src/lib/storage-download.ts", import.meta.url), "utf8");
+    expect(lib).toContain("supabase.storage.from(bucket).download(path)");
+    expect(lib).toContain("URL.createObjectURL(data)");
     expect(lib).toContain("createSignedUrl(path, 120, { download: fileName })");
   });
 });
