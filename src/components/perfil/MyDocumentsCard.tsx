@@ -20,6 +20,7 @@ import {
 } from "@/lib/employee-attachments";
 import { openPendingDocuments } from "@/lib/pending-documents-events";
 import { tr } from "@/i18n";
+import { downloadFileName, downloadFromStorage } from "@/lib/storage-download";
 
 export function MyDocumentsCard() {
   const { user, currentCompanyId } = useAuth();
@@ -41,10 +42,10 @@ export function MyDocumentsCard() {
     },
   });
 
-  const download = async (path: string) => {
-    const { data, error } = await supabase.storage.from("employee-docs").createSignedUrl(path, 60);
-    if (error || !data?.signedUrl) toast.error(tr("Não foi possível abrir o arquivo."));
-    else window.open(data.signedUrl, "_blank");
+  // 15/12/2026: baixa direto no formato guardado (não abre o visualizador).
+  const download = async (path: string, name: string, suffix = "") => {
+    const ok = await downloadFromStorage("employee-docs", path, downloadFileName(path, name, suffix));
+    if (!ok) toast.error(tr("Não foi possível abrir o arquivo."));
   };
 
   if (!user?.id || !currentCompanyId) return null;
@@ -101,12 +102,12 @@ export function MyDocumentsCard() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => void download(d.signed_storage_path!)}
+                      onClick={() => void download(d.signed_storage_path!, d.file_name, " - assinado")}
                     >
                       <Download className="h-4 w-4" /> {tr("Baixar assinado")}
                     </Button>
                   )}
-                  <Button size="sm" variant="ghost" onClick={() => void download(d.storage_path)}>
+                  <Button size="sm" variant="ghost" onClick={() => void download(d.storage_path, d.file_name)}>
                     <Download className="h-4 w-4" /> {d.signed_storage_path ? tr("Original") : tr("Baixar")}
                   </Button>
                 </div>
