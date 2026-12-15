@@ -8,6 +8,7 @@ import { template as vacationCreatedByManagerTemplate } from './vacation-created
 import { template as vacationChangeRequestedTemplate } from './vacation-change-requested'
 import { template as payslipPublishedTemplate } from './payslip-published'
 import { template as supportTicketCreatedTemplate } from './support-ticket-created'
+import { template as deliveryReportTemplate } from './delivery-report'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -36,4 +37,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   vacation_change_requested: vacationChangeRequestedTemplate,
   payslip_published: payslipPublishedTemplate,
   support_ticket_created: supportTicketCreatedTemplate,
+  delivery_report: deliveryReportTemplate,
 }

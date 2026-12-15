@@ -37,6 +37,8 @@ import {
 } from "lucide-react";
 import { TaskDocuments } from "@/components/tasks/TaskDocuments";
 import { TaskWorkInfo } from "@/components/tasks/TaskWorkInfo";
+import { DeliveryReportButton, useDeliveryStatus } from "@/components/tasks/DeliveryReportButton";
+import { useCompanyTimeZone } from "@/lib/company-time";
 import { useTaskWorkInfo } from "@/lib/tasks/task-work-info";
 import { Dialog, DialogContent, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/dialog";
 import {
@@ -378,6 +380,11 @@ function PontoPage() {
     },
     enabled: !!user,
   });
+  // 15/12/2026: relatório de entrega também depois de concluir a tarefa.
+  const { data: historyDelivery } = useDeliveryStatus(
+    (history ?? []).map((h) => h.task_id).filter((id): id is string => !!id),
+  );
+  const historyTz = useCompanyTimeZone();
 
   // Realtime: APENAS sincroniza UI.
   useEffect(() => {
@@ -743,6 +750,24 @@ function PontoPage() {
                       )}
                     </span>
                   )}
+                  {h.task_id && (
+                    <DeliveryReportButton
+                      className="mt-2 h-9 w-full text-xs sm:w-auto"
+                      taskId={h.task_id}
+                      companyId={h.company_id}
+                      clientName={
+                        (h.tasks?.client_id ? clientsMap?.[h.tasks.client_id] : undefined) || h.tasks?.title || tr("Tarefa")
+                      }
+                      employeeName={
+                        (companyMembers ?? []).find((m) => m.id === h.user_id)?.full_name ??
+                        (h.user_id === user?.id ? (user?.email ?? "") : "")
+                      }
+                      timeZone={historyTz}
+                      canFill={!!user?.id && h.user_id === user.id}
+                      isManager={isManager || isSuperAdmin}
+                      status={historyDelivery?.[h.task_id]}
+                    />
+                  )}
                 </div>
                 <div className="col-span-2 text-xs text-muted-foreground">{h.paused_at ? tr("c/ pausa") : tr("s/ pausa")}</div>
                 <div className="col-span-3 text-right font-mono text-sm">
@@ -1088,6 +1113,18 @@ function ActiveTaskCard({
   // (os anexos já aparecem em "Documentos operacionais", no fim do cartão).
   const activeAddresses = useClientAddresses(task.client_id ? [task.client_id] : []);
   const { colleaguesByTask: activeColleagues } = useTaskWorkInfo([task.id]);
+  // 15/12/2026: relatório de entrega (fotos antes/depois + assinatura do supervisor).
+  const { user: authUser, isManager: authIsManager, isSuperAdmin: authIsSuper } = useAuth();
+  const deliveryTz = useCompanyTimeZone();
+  const { data: deliveryStatus } = useDeliveryStatus([task.id]);
+  const { data: myName } = useQuery({
+    queryKey: ["delivery-my-name", authUser?.id],
+    enabled: !!authUser?.id && !!deliveryStatus?.[task.id]?.required,
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("full_name").eq("id", authUser!.id).maybeSingle();
+      return (data?.full_name as string | null) ?? null;
+    },
+  });
 
   // SUP-286: em pausa, mostra a hora em que a pausa começou e há quanto tempo dura.
   const [pauseNow, setPauseNow] = useState(() => Date.now());
@@ -1149,6 +1186,17 @@ function ActiveTaskCard({
           <ClientAddressBlock info={task.client_id ? activeAddresses[task.client_id] : undefined} />
           <TaskWorkInfo colleagues={activeColleagues[task.id]} />
           <ClientInstructionsToggle text={task.client_id ? activeInstructions[task.client_id] : undefined} />
+          <DeliveryReportButton
+            className="mt-3 w-full sm:w-auto"
+            taskId={task.id}
+            companyId={task.company_id}
+            clientName={clientName || task.title}
+            employeeName={myName ?? authUser?.email ?? ""}
+            timeZone={deliveryTz}
+            canFill={!!authUser?.id && task.assigned_to === authUser.id}
+            isManager={authIsManager || authIsSuper}
+            status={deliveryStatus?.[task.id]}
+          />
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_TONE[task.status]}`}>
               {tr(STATUS_LABELS[task.status])}

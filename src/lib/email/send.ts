@@ -18,6 +18,7 @@ export type TriggerSource =
   | 'vacation_change_requested'
   | 'vacation_confirmed'
   | 'payslip_published'
+  | 'delivery_report'
   | 'manual'
 
 export interface SendArgs {

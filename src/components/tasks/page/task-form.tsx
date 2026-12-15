@@ -57,6 +57,9 @@ import { applyGroupRebalance, snapshotGroupForRebalance } from "./rebalance";
 import { applyPushMoves, fetchPushDayTasks, planPushSchedule, wallDayBounds, type PushMove, type PushPlan } from "@/lib/tasks/push-schedule";
 import type { SavedTasksResult } from "@/lib/tasks/fresh-tasks";
 import { leaveConflict, leaveTypeLabel, type LeaveFields } from "@/lib/employee-status";
+import { useDeliveryFeatureAvailable } from "@/lib/tasks/use-delivery-feature";
+import { useCompanyTimeZone } from "@/lib/company-time";
+import { DeliveryReportButton, useDeliveryStatus } from "@/components/tasks/DeliveryReportButton";
 import { TaskManagerNotes } from "@/components/tasks/TaskManagerNotes";
 
 export function taskSaveErrorMessage(error: unknown): string {
@@ -258,6 +261,16 @@ export function TaskForm({
   const [endTime, setEndTime] = useState<string>(initial?.scheduled_end ? formatWallTime(initial.scheduled_end) : "");
   const [graceMinutes, setGraceMinutes] = useState<number>(initial?.absence_grace_minutes ?? 15);
   const [punchMode, setPunchMode] = useState<PunchMode | "">((initial?.punch_mode_override as PunchMode) ?? "");
+  // 15/12/2026: relatório de entrega — vazio segue o cliente; sim/não decide a tarefa.
+  const deliveryFeature = useDeliveryFeatureAvailable();
+  const initialDelivery = (initial as { delivery_report_required?: boolean | null } | null | undefined)
+    ?.delivery_report_required;
+  const [deliveryMode, setDeliveryMode] = useState<"inherit" | "yes" | "no">(
+    initialDelivery === true ? "yes" : initialDelivery === false ? "no" : "inherit",
+  );
+  const deliveryValue = deliveryMode === "inherit" ? null : deliveryMode === "yes";
+  const { data: deliveryStatus } = useDeliveryStatus(initial?.id ? [initial.id] : []);
+  const deliveryTz = useCompanyTimeZone();
   const [recurrence, setRecurrence] = useState<RecurrenceFormValue>(emptyRecurrence());
   const [pendingDocs, setPendingDocs] = useState<File[]>([]);
   const [loading, setLoading] = useState(false);
@@ -1185,6 +1198,16 @@ export function TaskForm({
                   _apply_schedule_to_group: applyToGroup,
                 });
                 error = res.error;
+                // 15/12/2026: a opção do relatório de entrega fica fora do RPC da ocorrência
+                // (só esta tarefa; nunca a série).
+                if (!error && deliveryFeature && deliveryValue !== (initialDelivery ?? null)) {
+                  const dr = await supabase
+                    .from("tasks")
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    .update({ delivery_report_required: deliveryValue } as any)
+                    .eq("id", initial.id);
+                  if (dr.error) toast.warning(`Tarefa gravada, mas a opção do relatório não: ${dr.error.message}`);
+                }
                 // SUP-2026-000315 — divisão das horas feita no banco ao mudar o nº de pessoas.
                 const split = (res.data ?? null) as {
                   split_count?: number;
@@ -1359,6 +1382,7 @@ export function TaskForm({
                   .insert(
                     selectedAssignees.map((memberId, index) => ({
                       ...payload,
+                      ...(deliveryFeature && deliveryValue !== null ? { delivery_report_required: deliveryValue } : {}),
                       assigned_to: memberId,
                       company_id: companyId,
                       created_by: userId,
@@ -1713,6 +1737,19 @@ export function TaskForm({
           </div>
           {/* SUP-350: notas só para a gestão (o funcionário não vê). */}
           {initial?.id && <TaskManagerNotes taskId={initial.id} companyId={companyId} />}
+          {initial?.id && (
+            <DeliveryReportButton
+              className="w-full"
+              taskId={initial.id}
+              companyId={companyId}
+              clientName={clients.find((c) => c.id === clientId)?.name || title.trim() || "Tarefa"}
+              employeeName=""
+              timeZone={deliveryTz}
+              canFill={false}
+              isManager
+              status={deliveryStatus?.[initial.id]}
+            />
+          )}
           {!initial && (
             <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1985,6 +2022,21 @@ export function TaskForm({
                 </SelectContent>
               </Select>
             </div>
+            {deliveryFeature && (
+              <div className="space-y-1.5 col-span-2" data-testid="task-delivery-report">
+                <Label>Relatório de entrega (fotos + assinatura)</Label>
+                <Select value={deliveryMode} onValueChange={(v) => setDeliveryMode(v as "inherit" | "yes" | "no")}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="inherit">Segue o cliente</SelectItem>
+                    <SelectItem value="yes">Exigir nesta tarefa</SelectItem>
+                    <SelectItem value="no">Não exigir nesta tarefa</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
           {!initial && (
             <div ref={recurrenceBlockRef} data-testid="recurrence-block">

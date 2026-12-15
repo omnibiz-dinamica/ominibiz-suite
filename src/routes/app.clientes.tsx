@@ -6,6 +6,8 @@ import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { useDeliveryFeatureAvailable } from "@/lib/tasks/use-delivery-feature";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -95,6 +97,8 @@ interface ClientRow {
   geo_radius_m: number | null;
   habitual_schedule?: unknown;
   updated_at?: string | null;
+  /** 15/12/2026: tarefas deste cliente pedem relatório de entrega (fotos + assinatura). */
+  delivery_report_required?: boolean;
 }
 
 /** Rascunho do formulário de cliente (criar/editar). */
@@ -771,6 +775,8 @@ function ClientForm({
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [scheduleNotes, setScheduleNotes] = useState(initial?.schedule_notes ?? "");
   const [instructions, setInstructions] = useState(initial?.instructions ?? "");
+  const deliveryFeature = useDeliveryFeatureAvailable();
+  const [deliveryRequired, setDeliveryRequired] = useState<boolean>(initial?.delivery_report_required ?? false);
   const [status, setStatus] = useState<"ativo" | "inativo">(initial?.status ?? "ativo");
   const timingMode: "start_stop" = "start_stop";
   const [billingMode, setBillingMode] = useState<ClientRow["billing_mode"]>(initial?.billing_mode ?? "hourly");
@@ -1257,6 +1263,7 @@ function ClientForm({
                     geo_address: address.trim() || null,
                     geo_radius_m: geoToSave.lat != null ? geoToSave.radiusM : null,
                     habitual_schedule: habitualSchedule,
+                    ...(deliveryFeature ? { delivery_report_required: deliveryRequired } : {}),
                   })
                   .eq("id", initial.id);
                 if (error) throw error;
@@ -1282,6 +1289,7 @@ function ClientForm({
                     geo_address: address.trim() || null,
                     geo_radius_m: geoToSave.lat != null ? geoToSave.radiusM : null,
                     habitual_schedule: habitualSchedule,
+                    ...(deliveryFeature ? { delivery_report_required: deliveryRequired } : {}),
                   })
                   .select("id")
                   .single();
@@ -2033,6 +2041,22 @@ function ClientForm({
                 placeholder="Ex.: código do portão, onde deixar as chaves, cuidados especiais"
               />
             </div>
+            {deliveryFeature && (
+              <label
+                htmlFor="client-delivery-report"
+                className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-border bg-card/60 p-3.5"
+                data-testid="client-delivery-report"
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">Relatório de entrega</span>
+                  <span className="block text-xs text-muted-foreground">
+                    As tarefas deste cliente pedem fotos antes e depois, perguntas de verificação e o nome e a
+                    assinatura do supervisor (ex.: Coifas). Cada tarefa pode mudar esta opção.
+                  </span>
+                </span>
+                <Switch id="client-delivery-report" checked={deliveryRequired} onCheckedChange={setDeliveryRequired} />
+              </label>
+            )}
           </div>
 
           <ModalSection title="Equipa responsável" icon={UserCog}>
