@@ -288,7 +288,16 @@ function FrotaIndex() {
     () => vehicles.filter((v) => assignments.some((a) => a.vehicle_id === v.id && a.user_id === user?.id)),
     [vehicles, assignments, user?.id],
   );
-  const driverVehicles = isManager ? vehicles : myVehicles;
+  // 15/12/2026: o funcionário escolhe o carro em que está — qualquer veículo
+  // ativo da empresa (o banco só lhe mostra esses e os associados a ele).
+  // Os associados aparecem primeiro.
+  const driverVehicles = useMemo(() => {
+    if (isManager) return vehicles;
+    const mine = new Set(myVehicles.map((v) => v.id));
+    return vehicles
+      .filter((v) => mine.has(v.id) || v.status === "ativo")
+      .sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.plate.localeCompare(b.plate));
+  }, [isManager, vehicles, myVehicles]);
 
   if (!ready) {
     return <p className="text-sm text-muted-foreground">Carregando…</p>;
@@ -303,7 +312,7 @@ function FrotaIndex() {
         <div className="flex-1">
           <h1 className="font-display text-2xl font-semibold">Frota</h1>
           <p className="text-sm text-muted-foreground">
-            {isManager ? "Veículos, motoristas vinculados e abastecimentos." : "Seus veículos e abastecimentos."}
+            {isManager ? "Veículos, motoristas vinculados e abastecimentos." : "Escolha o veículo em que está e registe o abastecimento."}
           </p>
         </div>
         {isManager && (
@@ -330,20 +339,22 @@ function FrotaIndex() {
         />
       )}
 
-      {!isManager && (
+      {!isManager && myVehicles.length > 0 && (
         <section className="rounded-2xl border border-border bg-card p-5">
           <h2 className="mb-3 font-semibold">Meus veículos</h2>
-          {myVehicles.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Você ainda não possui veículo autorizado.</p>
-          ) : (
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {myVehicles.map((v) => <VehicleCard key={v.id} v={v} />)}
-            </ul>
-          )}
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {myVehicles.map((v) => <VehicleCard key={v.id} v={v} />)}
+          </ul>
         </section>
       )}
 
-      {(isManager || myVehicles.length > 0) && (
+      {!isManager && driverVehicles.length === 0 && (
+        <section className="rounded-2xl border border-border bg-card p-5">
+          <p className="text-sm text-muted-foreground">Ainda não há veículos ativos registados na empresa.</p>
+        </section>
+      )}
+
+      {(isManager || driverVehicles.length > 0) && (
         <FuelForm
           companyId={currentCompanyId!}
           driverId={user!.id}
@@ -658,7 +669,7 @@ function VehicleRow({
           </div>
         </div>
         <div className="min-w-[240px] flex-1">
-          <Label className="text-xs">Vincular motoristas</Label>
+          <Label className="text-xs">Vincular motoristas (opcional)</Label>
           <select
             className="flex h-9 w-full rounded-md border border-input bg-transparent px-2 text-sm"
             value=""

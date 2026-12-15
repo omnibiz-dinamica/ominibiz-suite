@@ -71,6 +71,7 @@ export type NavContext = {
   companyId: string | null;
   vertical: BusinessVertical;
   enabledModules: ModuleKey[];
+  /** Já não decide a Frota (15/12/2026); mantido por compatibilidade. */
   employeeHasVehicle: boolean;
   /** true só quando role + empresa + módulos estão resolvidos. */
   contextReady: boolean;
@@ -199,13 +200,14 @@ function employeeGroups(employeeHasVehicle: boolean): NavGroup[] {
   ];
   // Lojas · Etapa 2: o funcionário opera PDV, Caixa e Vendas (só das lojas a que está vinculado — RLS/RPC).
   groups.push({ id: "lojas", label: "Loja", items: [...RETAIL_OPERATION_ITEMS] });
-  if (employeeHasVehicle) {
-    groups.push({
-      id: "frota",
-      label: "Frota",
-      items: [{ to: "/app/frota", label: "Frota", icon: Car, module: "fleet" }],
-    });
-  }
+  // 15/12/2026: a Frota já não exige veículo associado — o funcionário escolhe
+  // o carro em que está (veículos ativos da empresa). Só depende do módulo.
+  void employeeHasVehicle;
+  groups.push({
+    id: "frota",
+    label: "Frota",
+    items: [{ to: "/app/frota", label: "Frota", icon: Car, module: "fleet" }],
+  });
   // 22/11/2026: para o funcionário é um pedido à empresa (RH, horário, material…), não ao sistema.
   groups.push({
     id: "suporte",
