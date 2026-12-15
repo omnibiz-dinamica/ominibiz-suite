@@ -594,7 +594,9 @@ function DespesasPage() {
   const [filterDateBy, setFilterDateBy] = useState<"expense_date" | "created_at">("expense_date");
   const [filterStartDate, setFilterStartDate] = useState("");
   const [filterEndDate, setFilterEndDate] = useState("");
-  const [sortBy, setSortBy] = useState<"date_desc" | "name_asc">("date_desc");
+  // SUP-359 (15/12/2026): por defeito, colaboradores por ordem alfabética
+  // (lista, Excel e PDF seguem esta ordem). "Mais recentes" continua disponível.
+  const [sortBy, setSortBy] = useState<"date_desc" | "name_asc">("name_asc");
   /** Filtro por Cargo / Função (profiles.job_title, o mesmo da tela Usuários). "all" = todos. */
   const [filterJob, setFilterJob] = useState<string>("all");
   const [attachmentAction, setAttachmentAction] = useState<"zip" | null>(null);
@@ -668,7 +670,7 @@ function DespesasPage() {
     setFilterDateBy("expense_date");
     setFilterStartDate("");
     setFilterEndDate("");
-    setSortBy("date_desc");
+    setSortBy("name_asc");
     setFilterJob("all");
   };
 
@@ -957,10 +959,11 @@ function DespesasPage() {
             {isManager && (
               <div className="w-[240px]">
                 <EmployeePicker
-                  employees={Object.entries(names).map(([id, name]) => ({
-                    id,
-                    full_name: name,
-                  }))}
+                  employees={Object.entries(names)
+                    .map(([id, name]) => ({ id, full_name: name }))
+                    .sort((a, b) =>
+                      (a.full_name ?? "").localeCompare(b.full_name ?? "", "pt", { sensitivity: "base" }),
+                    )}
                   value={filterUser === "all" ? null : filterUser}
                   onChange={(id: string) => setFilterUser(id || "all")}
                 clearable
