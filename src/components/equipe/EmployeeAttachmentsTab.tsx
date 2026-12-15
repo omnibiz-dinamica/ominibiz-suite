@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FileSignature, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { downloadFileName, downloadFromStorage } from "@/lib/storage-download";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -80,10 +81,10 @@ export function EmployeeAttachmentsTab({
     }
   };
 
-  const onDownload = async (path: string) => {
-    const { data, error } = await supabase.storage.from("employee-docs").createSignedUrl(path, 60);
-    if (error || !data?.signedUrl) toast.error("Não foi possível abrir o arquivo.");
-    else window.open(data.signedUrl, "_blank");
+  // 15/12/2026: baixa direto no formato guardado (não abre o visualizador).
+  const onDownload = async (path: string, name?: string | null) => {
+    const ok = await downloadFromStorage("employee-docs", path, downloadFileName(path, name));
+    if (!ok) toast.error("Não foi possível baixar o arquivo.");
   };
 
   const onDelete = async (it: EmployeeAttachment) => {
@@ -183,7 +184,7 @@ export function EmployeeAttachmentsTab({
                       <Button
                         size="icon"
                         variant="ghost"
-                        onClick={() => void onDownload(it.signed_storage_path!)}
+                        onClick={() => void onDownload(it.signed_storage_path!, `${it.file_name} - assinado`)}
                         title="Baixar cópia assinada"
                         aria-label="Baixar cópia assinada"
                       >
@@ -193,7 +194,7 @@ export function EmployeeAttachmentsTab({
                     <Button
                       size="icon"
                       variant="ghost"
-                      onClick={() => void onDownload(it.storage_path)}
+                      onClick={() => void onDownload(it.storage_path, it.file_name)}
                       title="Baixar"
                       aria-label="Baixar"
                     >

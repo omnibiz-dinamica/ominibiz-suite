@@ -8,6 +8,7 @@ export function downloadFileName(storagePath: string, preferred?: string | null,
   // Tira a extensão do nome preferido (vai a do ficheiro guardado).
   const pdot = name.lastIndexOf(".");
   if (pdot > 0 && name.length - pdot <= 6) name = name.slice(0, pdot);
+  if (ext) name = name.replace(new RegExp(`\\${ext}(?= - )`, "i"), "");
   name = name.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "_").replace(/\s+/g, " ").trim().slice(0, 120) || "documento";
   return `${name}${suffix}${ext}`;
 }

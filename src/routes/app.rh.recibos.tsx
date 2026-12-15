@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { downloadFileName, downloadFromStorage } from "@/lib/storage-download";
 import { useAuth } from "@/lib/auth";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { Button } from "@/components/ui/button";
@@ -157,9 +158,9 @@ function PayslipsAdminPage() {
 
   const downloadMut = useMutation({
     mutationFn: async (p: Payslip) => {
-      const { data, error } = await supabase.storage.from("payslips").createSignedUrl(p.storage_path, 300);
-      if (error) throw error;
-      window.open(data.signedUrl, "_blank");
+      // 15/12/2026: baixa direto no formato guardado (não abre o visualizador).
+      const ok = await downloadFromStorage("payslips", p.storage_path, downloadFileName(p.storage_path, p.original_filename));
+      if (!ok) throw new Error("Não foi possível baixar o recibo.");
     },
     onError: (e: any) => toast.error(e.message ?? "Erro ao gerar link"),
   });
