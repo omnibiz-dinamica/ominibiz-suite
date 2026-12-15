@@ -33,6 +33,7 @@ import { Route as AppRhRouteImport } from './routes/app.rh'
 import { Route as AppSuporteRouteImport } from './routes/app.suporte'
 import { Route as AppTarefasRouteImport } from './routes/app.tarefas'
 import { Route as AppTrabalhoExtraRouteImport } from './routes/app.trabalho-extra'
+import { Route as AppRelatoriosEntregaRouteImport } from './routes/app.relatorios-entrega'
 import { Route as SignTokenRouteImport } from './routes/sign.$token'
 import { Route as ApiEmailSendRouteImport } from './routes/api/email/send'
 import { Route as ApiExpensesAttachmentsRouteImport } from './routes/api/expenses/attachments'
@@ -208,6 +209,11 @@ const AppTarefasRoute = AppTarefasRouteImport.update({
 const AppTrabalhoExtraRoute = AppTrabalhoExtraRouteImport.update({
   id: '/trabalho-extra',
   path: '/trabalho-extra',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRelatoriosEntregaRoute = AppRelatoriosEntregaRouteImport.update({
+  id: '/relatorios-entrega',
+  path: '/relatorios-entrega',
   getParentRoute: () => AppRoute,
 } as any)
 const SignTokenRoute = SignTokenRouteImport.update({
@@ -533,6 +539,7 @@ export interface FileRoutesByFullPath {
   '/app/suporte': typeof AppSuporteRouteWithChildren
   '/app/tarefas': typeof AppTarefasRoute
   '/app/trabalho-extra': typeof AppTrabalhoExtraRoute
+  '/app/relatorios-entrega': typeof AppRelatoriosEntregaRoute
   '/sign/$token': typeof SignTokenRoute
   '/app/': typeof AppIndexRoute
   '/api/email/send': typeof ApiEmailSendRoute
@@ -612,6 +619,7 @@ export interface FileRoutesByTo {
   '/app/suporte': typeof AppSuporteRouteWithChildren
   '/app/tarefas': typeof AppTarefasRoute
   '/app/trabalho-extra': typeof AppTrabalhoExtraRoute
+  '/app/relatorios-entrega': typeof AppRelatoriosEntregaRoute
   '/sign/$token': typeof SignTokenRoute
   '/app': typeof AppIndexRoute
   '/api/email/send': typeof ApiEmailSendRoute
@@ -695,6 +703,7 @@ export interface FileRoutesById {
   '/app/suporte': typeof AppSuporteRouteWithChildren
   '/app/tarefas': typeof AppTarefasRoute
   '/app/trabalho-extra': typeof AppTrabalhoExtraRoute
+  '/app/relatorios-entrega': typeof AppRelatoriosEntregaRoute
   '/sign/$token': typeof SignTokenRoute
   '/app/': typeof AppIndexRoute
   '/api/email/send': typeof ApiEmailSendRoute
@@ -779,6 +788,7 @@ export interface FileRouteTypes {
     | '/app/suporte'
     | '/app/tarefas'
     | '/app/trabalho-extra'
+    | '/app/relatorios-entrega'
     | '/sign/$token'
     | '/app/'
     | '/api/email/send'
@@ -858,6 +868,7 @@ export interface FileRouteTypes {
     | '/app/suporte'
     | '/app/tarefas'
     | '/app/trabalho-extra'
+    | '/app/relatorios-entrega'
     | '/sign/$token'
     | '/app'
     | '/api/email/send'
@@ -940,6 +951,7 @@ export interface FileRouteTypes {
     | '/app/suporte'
     | '/app/tarefas'
     | '/app/trabalho-extra'
+    | '/app/relatorios-entrega'
     | '/sign/$token'
     | '/app/'
     | '/api/email/send'
@@ -1186,6 +1198,13 @@ declare module '@tanstack/react-router' {
       path: '/trabalho-extra'
       fullPath: '/app/trabalho-extra'
       preLoaderRoute: typeof AppTrabalhoExtraRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/relatorios-entrega': {
+      id: '/app/relatorios-entrega'
+      path: '/relatorios-entrega'
+      fullPath: '/app/relatorios-entrega'
+      preLoaderRoute: typeof AppRelatoriosEntregaRouteImport
       parentRoute: typeof AppRoute
     }
     '/sign/$token': {
@@ -1685,6 +1704,7 @@ interface AppRouteChildren {
   AppSuporteRoute: typeof AppSuporteRouteWithChildren
   AppTarefasRoute: typeof AppTarefasRoute
   AppTrabalhoExtraRoute: typeof AppTrabalhoExtraRoute
+  AppRelatoriosEntregaRoute: typeof AppRelatoriosEntregaRoute
   AppIndexRoute: typeof AppIndexRoute
   AppContabilidadeFolhasPontoRoute: typeof AppContabilidadeFolhasPontoRoute
   AppLojasCaixaRoute: typeof AppLojasCaixaRoute
@@ -1740,6 +1760,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSuporteRoute: AppSuporteRouteWithChildren,
   AppTarefasRoute: AppTarefasRoute,
   AppTrabalhoExtraRoute: AppTrabalhoExtraRoute,
+  AppRelatoriosEntregaRoute: AppRelatoriosEntregaRoute,
   AppIndexRoute: AppIndexRoute,
   AppContabilidadeFolhasPontoRoute: AppContabilidadeFolhasPontoRoute,
   AppLojasCaixaRoute: AppLojasCaixaRoute,

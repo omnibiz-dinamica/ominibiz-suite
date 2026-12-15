@@ -490,6 +490,7 @@ export const MODULE_TABS: Array<{
 
 export const ROUTE_MODULES: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: "/app/tarefas", module: "tasks" },
+  { prefix: "/app/relatorios-entrega", module: "tasks" },
   { prefix: "/app/ponto", module: "time_clock" },
   { prefix: "/app/rh", module: "hr" },
   { prefix: "/app/equipe", module: "hr" },

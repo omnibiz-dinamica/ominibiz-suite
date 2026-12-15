@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +38,7 @@ import {
   Clock,
   Search,
   X,
+  Camera,
 } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { exportToExcel, exportToPdf, type ExportColumn } from "@/lib/exports";
@@ -144,6 +145,7 @@ function ClientsPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<ClientRow | null>(null);
   const [search, setSearch] = useState("");
+  const deliveryFeatureList = useDeliveryFeatureAvailable();
 
   // ----- Rascunho automático do formulário de cliente -----
   // O diálogo desmonta o ClientForm, por isso o rascunho vive aqui: o
@@ -635,6 +637,13 @@ function ClientsPage() {
                   </div>
                   {isManager && (
                     <div className="flex shrink-0 gap-1">
+                      {deliveryFeatureList && (
+                        <Button size="icon" variant="ghost" title="Fotos e relatórios de entrega" asChild>
+                          <Link to="/app/relatorios-entrega" search={{ cliente: c.id }} data-testid="client-photos-link">
+                            <Camera className="h-4 w-4" />
+                          </Link>
+                        </Button>
+                      )}
                       <Button size="icon" variant="ghost" title="Editar" onClick={() => setEditing(c)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
@@ -2056,6 +2065,15 @@ function ClientForm({
                 </span>
                 <Switch id="client-delivery-report" checked={deliveryRequired} onCheckedChange={setDeliveryRequired} />
               </label>
+            )}
+            {deliveryFeature && initial?.id && (
+              <Link
+                to="/app/relatorios-entrega"
+                search={{ cliente: initial.id }}
+                className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+              >
+                <Camera className="h-4 w-4" /> Ver fotos e relatórios de entrega deste cliente
+              </Link>
             )}
           </div>
 

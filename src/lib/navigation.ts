@@ -34,6 +34,7 @@ import {
   Store,
   Wallet,
   ReceiptText,
+  Camera,
 } from "lucide-react";
 import { isModuleEnabled, type BusinessVertical, type ModuleKey } from "@/lib/locale";
 import type { AppRole } from "@/lib/auth";
@@ -243,6 +244,8 @@ function managerGroups(args: { superAdminOperating: boolean; vertical: BusinessV
         { to: "/app/clientes", label: "Clientes", icon: Briefcase, module: "tasks" },
         { to: "/app/tarefas", label: "Tarefas", icon: ClipboardList, module: "tasks" },
         { to: "/app/trabalho-extra", label: "Trabalho Extra", icon: Sparkles, module: "extra_work" },
+        // 15/12/2026: fotos antes/depois por cliente (só gestão).
+        { to: "/app/relatorios-entrega", label: "Relatórios de entrega", icon: Camera, module: "tasks" },
         { to: "/app/ponto", label: "Registar ponto", icon: Clock, module: "time_clock" },
         { to: "/app/ponto/gestao", label: "Pontos da equipa", icon: ListChecks, module: "time_clock" },
         { to: "/app/ponto/fechamento", label: "Fechamento Mensal", icon: FileText, module: "time_clock" },
