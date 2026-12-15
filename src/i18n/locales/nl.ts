@@ -479,4 +479,8 @@ export const nlNotifications: Record<string, string> = {
   "Cliente": "Klant",
   "Funcionário": "Medewerker",
   "página {{n}} de {{total}}": "pagina {{n}} van {{total}}",
+  "Aplicar o cliente {{client}} também aos {{count}} colegas desta tarefa (mesmo dia)?": "De klant {{client}} ook toepassen op de {{count}} collega's van deze taak (zelfde dag)?",
+  "Tarefa gravada. Os colegas ainda não podem ser atualizados (atualização pendente no banco).": "Taak opgeslagen. De collega's kunnen nog niet worden bijgewerkt (database-update in afwachting).",
+  "Tarefa gravada, mas os colegas não:": "Taak opgeslagen, maar de collega's niet:",
+  "Cliente atualizado também em {{count}} colega(s).": "Klant ook bijgewerkt bij {{count}} collega('s).",
 };

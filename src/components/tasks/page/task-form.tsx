@@ -1212,6 +1212,34 @@ export function TaskForm({
                     .eq("id", initial.id);
                   if (dr.error) toast.warning(`Tarefa gravada, mas a opção do relatório não: ${dr.error.message}`);
                 }
+                // 15/12/2026: trocou o cliente numa tarefa de equipa → pergunta se os colegas
+                // do mesmo dia também mudam (nunca a série nem outros dias).
+                if (!error && clientId && clientId !== (initial.client_id ?? "") && colleagues > 0) {
+                  const newClient = clients.find((c) => c.id === clientId)?.name ?? "";
+                  const applyColleagues = window.confirm(
+                    tt("Aplicar o cliente {{client}} também aos {{count}} colegas desta tarefa (mesmo dia)?", {
+                      client: newClient,
+                      count: colleagues,
+                    }),
+                  );
+                  if (applyColleagues) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    const gc = await (supabase.rpc as any)("task_group_set_client", {
+                      _task_id: initial.id,
+                      _client_id: clientId,
+                    });
+                    if (gc.error) {
+                      toast.warning(
+                        /task_group_set_client|PGRST202|does not exist/i.test(gc.error.message ?? "")
+                          ? tt("Tarefa gravada. Os colegas ainda não podem ser atualizados (atualização pendente no banco).")
+                          : `${tt("Tarefa gravada, mas os colegas não:")} ${gc.error.message}`,
+                      );
+                    } else {
+                      const n = Number((gc.data as { updated?: number } | null)?.updated ?? 0);
+                      toast.success(tt("Cliente atualizado também em {{count}} colega(s).", { count: n }));
+                    }
+                  }
+                }
                 // SUP-2026-000315 — divisão das horas feita no banco ao mudar o nº de pessoas.
                 const split = (res.data ?? null) as {
                   split_count?: number;

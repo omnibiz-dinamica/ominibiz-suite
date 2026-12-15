@@ -479,4 +479,8 @@ export const frNotifications: Record<string, string> = {
   "Cliente": "Client",
   "Funcionário": "Employé",
   "página {{n}} de {{total}}": "page {{n}} sur {{total}}",
+  "Aplicar o cliente {{client}} também aos {{count}} colegas desta tarefa (mesmo dia)?": "Appliquer le client {{client}} aussi aux {{count}} collègues de cette tâche (même jour) ?",
+  "Tarefa gravada. Os colegas ainda não podem ser atualizados (atualização pendente no banco).": "Tâche enregistrée. Les collègues ne peuvent pas encore être mis à jour (mise à jour de la base en attente).",
+  "Tarefa gravada, mas os colegas não:": "Tâche enregistrée, mais pas les collègues :",
+  "Cliente atualizado também em {{count}} colega(s).": "Client mis à jour aussi pour {{count}} collègue(s).",
 };

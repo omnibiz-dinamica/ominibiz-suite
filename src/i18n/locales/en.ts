@@ -475,4 +475,8 @@ export const enNotifications: Record<string, string> = {
   "Cliente": "Customer",
   "Funcionário": "Employee",
   "página {{n}} de {{total}}": "page {{n}} of {{total}}",
+  "Aplicar o cliente {{client}} também aos {{count}} colegas desta tarefa (mesmo dia)?": "Apply the customer {{client}} also to the {{count}} colleagues on this task (same day)?",
+  "Tarefa gravada. Os colegas ainda não podem ser atualizados (atualização pendente no banco).": "Task saved. Colleagues cannot be updated yet (database update pending).",
+  "Tarefa gravada, mas os colegas não:": "Task saved, but not the colleagues:",
+  "Cliente atualizado também em {{count}} colega(s).": "Customer also updated for {{count}} colleague(s).",
 };
