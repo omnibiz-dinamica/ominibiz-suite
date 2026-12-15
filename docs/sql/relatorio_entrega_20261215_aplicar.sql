@@ -11,8 +11,9 @@
 --    a tarefa está atribuída cria e edita enquanto está em rascunho; depois de
 --    "enviado" só a gestão o pode reabrir. Ao enviar, o banco exige fotos antes
 --    e depois, as 4 respostas, o nome do supervisor e a assinatura.
---  * Bucket privado "task-delivery" (<empresa>/<tarefa>/<ficheiro>), só
---    imagens e PDF, máx. 10 MB. Lê/escreve quem tem a tarefa e a gestão.
+--  * Bucket privado "task-delivery" (<empresa>/<tarefa>/<ficheiro>), criado
+--    ANTES no ecrã Cloud > Storage (o Lovable não deixa criá-lo por SQL).
+--    Lê/escreve quem tem a tarefa e a gestão.
 --  * Envio e reabertura ficam no histórico da tarefa (activity_events).
 --
 --  Não altera nenhum dado existente, exceto ligar a opção nos clientes Coifa.
@@ -34,8 +35,16 @@ BEGIN
                OR (table_name = 'tasks' AND column_name = 'delivery_report_required'))) THEN
     RAISE EXCEPTION 'PARAR: a coluna delivery_report_required já existe. Nada foi alterado.';
   END IF;
-  IF EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'task-delivery') THEN
-    RAISE EXCEPTION 'PARAR: o bucket task-delivery já existe. Nada foi alterado.';
+  -- O Lovable Cloud não deixa criar buckets por SQL: crie-o antes em
+  -- Cloud > Storage > New bucket, nome task-delivery, privado.
+  IF NOT EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'task-delivery') THEN
+    RAISE EXCEPTION 'PARAR: crie primeiro o bucket task-delivery (privado) em Cloud > Storage > New bucket. Nada foi alterado.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM storage.buckets WHERE id = 'task-delivery' AND public) THEN
+    RAISE EXCEPTION 'PARAR: o bucket task-delivery está público; tem de ser privado. Nada foi alterado.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'storage' AND policyname LIKE 'task-delivery%') THEN
+    RAISE EXCEPTION 'PARAR: já existem políticas task-delivery no storage. Nada foi alterado.';
   END IF;
   IF to_regprocedure('public.is_company_manager(uuid,uuid)') IS NULL
      OR to_regprocedure('public.is_super_admin(uuid)') IS NULL THEN
@@ -273,10 +282,9 @@ $f$;
 REVOKE ALL ON FUNCTION public.task_delivery_status(uuid[]) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.task_delivery_status(uuid[]) TO authenticated;
 
--- 4) Ficheiros (fotos, assinatura, PDF)
-INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES ('task-delivery', 'task-delivery', false, 10485760,
-        ARRAY['image/jpeg','image/png','image/webp','application/pdf']);
+-- 4) Ficheiros (fotos, assinatura, PDF) no bucket privado task-delivery
+--    (criado antes no ecrã Storage; o tamanho e o tipo são controlados na app:
+--    fotos reduzidas a 1600 px em JPEG, assinatura PNG, relatório PDF).
 
 CREATE POLICY "task-delivery read" ON storage.objects
   FOR SELECT TO authenticated

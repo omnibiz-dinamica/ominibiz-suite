@@ -1,8 +1,8 @@
 -- =====================================================================
 -- OmniBiz · 15/12/2026 — DESFAZ relatorio_entrega_20261215_aplicar.sql
 -- Apaga a tabela task_delivery_reports (e TODOS os relatórios), as funções,
--- as políticas de storage, o bucket task-delivery e as colunas
--- delivery_report_required de clients e tasks.
+-- as políticas de storage e as colunas delivery_report_required de clients
+-- e tasks. O bucket task-delivery apaga-se à mão em Cloud > Storage.
 -- PARA se o bucket ainda tiver ficheiros: apague-os primeiro no Storage
 -- (não se apagam ficheiros por SQL).
 -- =====================================================================
@@ -23,7 +23,6 @@ $guard$;
 DROP POLICY IF EXISTS "task-delivery read" ON storage.objects;
 DROP POLICY IF EXISTS "task-delivery insert" ON storage.objects;
 DROP POLICY IF EXISTS "task-delivery delete" ON storage.objects;
-DELETE FROM storage.buckets WHERE id = 'task-delivery';
 
 DROP FUNCTION public.task_delivery_status(uuid[]);
 DROP TABLE public.task_delivery_reports;

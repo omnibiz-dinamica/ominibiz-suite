@@ -128,7 +128,10 @@ describe("Relatório de entrega — ligações no ecrã e no banco", () => {
 
   test("banco: RLS, bucket privado, validação no envio, histórico e desfazer", () => {
     expect(sql).toContain("ENABLE ROW LEVEL SECURITY");
-    expect(sql).toContain("'task-delivery', 'task-delivery', false");
+    // O bucket cria-se no ecrã Storage (o Lovable recusa INSERT em storage.buckets).
+    expect(sql).not.toMatch(/INSERT INTO storage\.buckets/);
+    expect(sql).toContain("crie primeiro o bucket task-delivery");
+    expect(sql).toContain("tem de ser privado");
     expect(sql).toContain("Faltam as fotos de antes");
     expect(sql).toContain("delivery_report_submitted");
     expect(sql).toContain("PARAR");
