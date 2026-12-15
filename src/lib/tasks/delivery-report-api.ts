@@ -229,7 +229,7 @@ export async function submitDeliveryReport(input: SubmitInput): Promise<{ report
       supervisorName: input.supervisorName.trim(),
       signature,
     });
-    const pdfUp = await bucket().upload(pdfPath, new Blob([pdf], { type: "application/pdf" }), {
+    const pdfUp = await bucket().upload(pdfPath, new Blob([pdf.slice().buffer as ArrayBuffer], { type: "application/pdf" }), {
       contentType: "application/pdf",
       upsert: false,
     });

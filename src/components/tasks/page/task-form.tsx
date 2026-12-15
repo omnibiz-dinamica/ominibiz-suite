@@ -269,6 +269,10 @@ export function TaskForm({
     initialDelivery === true ? "yes" : initialDelivery === false ? "no" : "inherit",
   );
   const deliveryValue = deliveryMode === "inherit" ? null : deliveryMode === "yes";
+  // Coluna nova (ainda fora dos tipos gerados): só vai no insert com o SQL aplicado.
+  const deliveryInsertPatch = (
+    deliveryFeature && deliveryValue !== null ? { delivery_report_required: deliveryValue } : {}
+  ) as Record<never, never>;
   const { data: deliveryStatus } = useDeliveryStatus(initial?.id ? [initial.id] : []);
   const deliveryTz = useCompanyTimeZone();
   const [recurrence, setRecurrence] = useState<RecurrenceFormValue>(emptyRecurrence());
@@ -1382,7 +1386,7 @@ export function TaskForm({
                   .insert(
                     selectedAssignees.map((memberId, index) => ({
                       ...payload,
-                      ...(deliveryFeature && deliveryValue !== null ? { delivery_report_required: deliveryValue } : {}),
+                      ...deliveryInsertPatch,
                       assigned_to: memberId,
                       company_id: companyId,
                       created_by: userId,
