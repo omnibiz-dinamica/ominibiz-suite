@@ -74,6 +74,25 @@ export function deliveryMissing(d: DeliveryDraft): string[] {
   return out;
 }
 
+/** Que campos ainda faltam (para esconder o "Obrigatório" quando preenchido). */
+export function deliveryMissingFields(d: DeliveryDraft): {
+  before: boolean;
+  after: boolean;
+  questions: Record<string, boolean>;
+  supervisor: boolean;
+  signature: boolean;
+} {
+  const questions: Record<string, boolean> = {};
+  for (const q of DELIVERY_QUESTIONS) questions[q.key] = typeof d.answers[q.key] !== "boolean";
+  return {
+    before: d.before.length === 0,
+    after: d.after.length === 0,
+    questions,
+    supervisor: !d.supervisorName.trim(),
+    signature: !d.hasSignature,
+  };
+}
+
 export function deliveryFolder(companyId: string, taskId: string): string {
   return `${companyId}/${taskId}/`;
 }

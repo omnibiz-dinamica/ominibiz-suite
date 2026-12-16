@@ -505,4 +505,5 @@ export const enNotifications: Record<string, string> = {
   "Todos os funcionários": "All employees",
   "Ver": "View",
   "{{count}} registo(s)": "{{count}} record(s)",
+  "Não foi possível guardar o rascunho.": "Could not save the draft.",
 };

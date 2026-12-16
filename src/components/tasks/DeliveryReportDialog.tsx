@@ -33,6 +33,7 @@ import {
   DELIVERY_NOTES_MAX,
   DELIVERY_QUESTIONS,
   deliveryMissing,
+  deliveryMissingFields,
   type DeliveryAnswers,
   type DeliveryReport,
 } from "@/lib/tasks/delivery-report";
@@ -44,6 +45,7 @@ import {
   removeDeliveryPhoto,
   reopenDeliveryReport,
   saveDeliveryDraft,
+  saveDeliverySignatureDraft,
   signedUrls,
   submitDeliveryReport,
 } from "@/lib/tasks/delivery-report-api";
@@ -67,7 +69,9 @@ function PhotoField({
   onAdd,
   onRemove,
   testId,
+  required,
 }: {
+  required: boolean;
   title: string;
   paths: string[];
   urls: Record<string, string>;
@@ -90,7 +94,8 @@ function PhotoField({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-sm font-medium">{title}</span>
-          {editable && <Required />}
+          {editable && required && <Required />}
+          {paths.length > 0 && <span className="text-xs text-muted-foreground">({paths.length})</span>}
         </div>
         {editable && (
           <div className="flex items-center gap-1">
@@ -128,7 +133,12 @@ function PhotoField({
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : tr("Sem fotos")}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        // 16/12/2026: área com altura máxima e rolagem própria — muitas fotos
+        // não fazem a janela crescer.
+        <div
+          className="grid max-h-56 grid-cols-3 gap-2 overflow-y-auto overscroll-contain rounded-lg pr-1 sm:max-h-64 sm:grid-cols-4"
+          data-testid={`${testId}-grid`}
+        >
           {paths.map((p) => (
             <div key={p} className="relative aspect-[4/3] overflow-hidden rounded-lg border border-border bg-muted">
               {urls[p] ? (
@@ -237,12 +247,24 @@ export function DeliveryReportDialog({
   const [hasStroke, setHasStroke] = useState(false);
   const loadedFor = useRef<string | null>(null);
 
+  // ---- Gravação automática (16/12/2026): o que se escreve fica guardado
+  // mesmo sem carregar em "Guardar rascunho" — ao fim de um segundo sem
+  // escrever e sempre que a janela fecha.
+  const latest = useRef({ report, answers, notes, supervisor, editable });
+  latest.current = { report, answers, notes, supervisor, editable };
+  const fieldsDirty = useRef(false);
+  const sigDirty = useRef(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saving = useRef<Promise<void> | null>(null);
+  const flushRef = useRef<() => Promise<void>>(async () => undefined);
+
   useEffect(() => {
     if (report && loadedFor.current !== `${report.id}:${report.status}`) {
       loadedFor.current = `${report.id}:${report.status}`;
       setAnswers(report.answers ?? {});
       setNotes(report.notes ?? "");
       setSupervisor(report.supervisor_name ?? "");
+      fieldsDirty.current = false;
     }
   }, [report]);
   useEffect(() => {
@@ -267,21 +289,50 @@ export function DeliveryReportDialog({
   // ---- Assinatura
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const padRef = useRef<SignaturePad | null>(null);
+  /** Imagem da assinatura já guardada (repõe-se no quadro ao reabrir). */
+  const savedSigImage = useRef<string | null>(null);
+  /** Último desenho (PNG) a gravar — não depende do quadro ainda existir. */
+  const sigData = useRef<string | null>(null);
+  const sigRestored = useRef(false);
+  const signaturePath = report?.signature_path ?? null;
   useEffect(() => {
     if (!open || !editable) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ratio = Math.max(window.devicePixelRatio || 1, 1);
+    let lastWidth = 0;
+    const drawSaved = async (pad: SignaturePad) => {
+      const img = savedSigImage.current;
+      if (!img) return;
+      const rect = canvas.getBoundingClientRect();
+      await pad.fromDataURL(img, { ratio: 1, width: rect.width, height: rect.height });
+    };
+    // No telemóvel o "resize" dispara ao fazer scroll (barra do navegador):
+    // só se refaz o quadro se a largura mudar, e sem perder o desenho.
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
+      if (Math.round(rect.width) === lastWidth) return;
+      lastWidth = Math.round(rect.width);
+      const pad = padRef.current;
+      const strokes = pad?.toData() ?? [];
       canvas.width = rect.width * ratio;
       canvas.height = rect.height * ratio;
       canvas.getContext("2d")?.scale(ratio, ratio);
-      padRef.current?.clear();
-      setHasStroke(false);
+      if (!pad) return;
+      pad.clear();
+      void drawSaved(pad).then(() => {
+        if (strokes.length) pad.fromData(strokes, { clear: false });
+        setHasStroke(!!savedSigImage.current || strokes.length > 0);
+      });
     };
     const pad = new SignaturePad(canvas, { penColor: "#111827", backgroundColor: "rgba(255,255,255,0)" });
-    pad.addEventListener("endStroke", () => setHasStroke(!pad.isEmpty()));
+    pad.addEventListener("endStroke", () => {
+      sigRestored.current = true;
+      setHasStroke(!pad.isEmpty());
+      sigData.current = pad.isEmpty() ? null : pad.toDataURL("image/png");
+      sigDirty.current = true;
+      scheduleSave();
+    });
     padRef.current = pad;
     resize();
     window.addEventListener("resize", resize);
@@ -290,7 +341,92 @@ export function DeliveryReportDialog({
       pad.off();
       padRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editable]);
+
+  // Repor no quadro a assinatura guardada no rascunho.
+  useEffect(() => {
+    if (!open) sigRestored.current = false;
+  }, [open]);
+  useEffect(() => {
+    if (!open || !editable || !signaturePath) return;
+    // Só uma vez por abertura, e nunca por cima de um desenho novo.
+    if (sigDirty.current || sigRestored.current) return;
+    const url = urls[signaturePath];
+    if (!url) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const blob = await (await fetch(url)).blob();
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(String(fr.result));
+          fr.onerror = () => reject(fr.error);
+          fr.readAsDataURL(blob);
+        });
+        if (cancelled || sigDirty.current || sigRestored.current) return;
+        sigRestored.current = true;
+        savedSigImage.current = dataUrl;
+        const pad = padRef.current;
+        const canvas = canvasRef.current;
+        if (!pad || !canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        pad.clear();
+        await pad.fromDataURL(dataUrl, { ratio: 1, width: rect.width, height: rect.height });
+        setHasStroke(true);
+      } catch {
+        // sem assinatura reposta: o supervisor pode assinar de novo
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, editable, signaturePath, urls]);
+
+  const flush = async () => {
+    if (saveTimer.current) {
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    if (saving.current) await saving.current;
+    const cur = latest.current;
+    if (!cur.editable || !cur.report) return;
+    if (!fieldsDirty.current && !sigDirty.current) return;
+    const run = (async () => {
+      let r = cur.report!;
+      try {
+        if (fieldsDirty.current) {
+          fieldsDirty.current = false;
+          r = await saveDeliveryDraft(r, { answers: cur.answers, notes: cur.notes, supervisorName: cur.supervisor });
+        }
+        if (sigDirty.current) {
+          sigDirty.current = false;
+          const png = sigData.current;
+          const blob = png ? await (await fetch(png)).blob() : null;
+          r = await saveDeliverySignatureDraft(r, blob);
+          if (!blob) savedSigImage.current = null;
+        }
+        qc.setQueryData(deliveryReportKey(taskId), r);
+      } catch (e) {
+        toast.error(`${tr("Não foi possível guardar o rascunho.")} ${(e as Error).message}`);
+      }
+    })();
+    saving.current = run;
+    await run;
+    saving.current = null;
+  };
+  flushRef.current = flush;
+
+  function scheduleSave() {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => void flushRef.current(), 1000);
+  }
+
+  // Grava ao fechar a janela (ou sair da página).
+  useEffect(() => {
+    if (!open) return;
+    return () => void flushRef.current();
+  }, [open]);
 
   const setReport = (r: DeliveryReport) => qc.setQueryData(deliveryReportKey(taskId), r);
 
@@ -318,11 +454,15 @@ export function DeliveryReportDialog({
   };
 
   const draft = useMutation({
-    mutationFn: () => saveDeliveryDraft(report!, { answers, notes, supervisorName: supervisor }),
-    onSuccess: (r) => {
-      setReport(r);
-      toast.success(tr("Rascunho guardado."));
+    mutationFn: async () => {
+      fieldsDirty.current = true;
+      if (padRef.current && !padRef.current.isEmpty() && !signaturePath) {
+        sigData.current = padRef.current.toDataURL("image/png");
+        sigDirty.current = true;
+      }
+      await flush();
     },
+    onSuccess: () => toast.success(tr("Rascunho guardado.")),
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -336,8 +476,18 @@ export function DeliveryReportDialog({
       })
     : [];
 
+  const missingFields = deliveryMissingFields({
+    before: report?.before_paths ?? [],
+    after: report?.after_paths ?? [],
+    answers,
+    supervisorName: supervisor,
+    hasSignature: hasStroke,
+  });
+
   const submit = useMutation({
     mutationFn: async () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (saving.current) await saving.current;
       const pad = padRef.current;
       if (!pad || pad.isEmpty()) throw new Error(tr("Falta a assinatura do supervisor"));
       const signature = await (await fetch(pad.toDataURL("image/png"))).blob();
@@ -378,7 +528,14 @@ export function DeliveryReportDialog({
   const sent = report?.status === "enviado";
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !submit.isPending && onOpenChange(o)}>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (submit.isPending) return;
+        if (!o) void flush();
+        onOpenChange(o);
+      }}
+    >
       <DialogContent size="lg">
         <ModalHeader
           icon={ClipboardCheck}
@@ -421,6 +578,7 @@ export function DeliveryReportDialog({
                   onAdd={(f) => addPhotos("antes", f)}
                   onRemove={(p) => removePhoto("antes", p)}
                   testId="delivery-before"
+                  required={missingFields.before}
                 />
                 <PhotoField
                   title={tr("Fotos depois")}
@@ -431,6 +589,7 @@ export function DeliveryReportDialog({
                   onAdd={(f) => addPhotos("depois", f)}
                   onRemove={(p) => removePhoto("depois", p)}
                   testId="delivery-after"
+                  required={missingFields.after}
                 />
               </ModalSection>
 
@@ -439,12 +598,16 @@ export function DeliveryReportDialog({
                   <div key={qq.key} className="space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-sm">{tr(qq.label)}</span>
-                      {editable && <Required />}
+                      {editable && missingFields.questions[qq.key] && <Required />}
                     </div>
                     <YesNo
                       value={answers[qq.key]}
                       disabled={!editable}
-                      onChange={(v) => setAnswers((a) => ({ ...a, [qq.key]: v }))}
+                      onChange={(v) => {
+                        setAnswers((a) => ({ ...a, [qq.key]: v }));
+                        fieldsDirty.current = true;
+                        scheduleSave();
+                      }}
                     />
                   </div>
                 ))}
@@ -453,7 +616,11 @@ export function DeliveryReportDialog({
                   <Textarea
                     id="delivery-notes"
                     value={notes}
-                    onChange={(e) => setNotes(e.target.value.slice(0, DELIVERY_NOTES_MAX))}
+                    onChange={(e) => {
+                      setNotes(e.target.value.slice(0, DELIVERY_NOTES_MAX));
+                      fieldsDirty.current = true;
+                      scheduleSave();
+                    }}
                     rows={4}
                     disabled={!editable}
                   />
@@ -465,13 +632,17 @@ export function DeliveryReportDialog({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <Label htmlFor="delivery-supervisor">{tr("Nome do supervisor")}</Label>
-                    {editable && <Required />}
+                    {editable && missingFields.supervisor && <Required />}
                   </div>
                   <Input
                     id="delivery-supervisor"
                     value={supervisor}
                     maxLength={DELIVERY_NAME_MAX}
-                    onChange={(e) => setSupervisor(e.target.value)}
+                    onChange={(e) => {
+                      setSupervisor(e.target.value);
+                      fieldsDirty.current = true;
+                      scheduleSave();
+                    }}
                     disabled={!editable}
                     autoComplete="off"
                   />
@@ -479,7 +650,7 @@ export function DeliveryReportDialog({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium">{tr("Assinatura do supervisor")}</span>
-                    {editable && <Required />}
+                    {editable && missingFields.signature && <Required />}
                   </div>
                   {editable ? (
                     <div className="space-y-2">
@@ -494,7 +665,11 @@ export function DeliveryReportDialog({
                         size="sm"
                         onClick={() => {
                           padRef.current?.clear();
+                          savedSigImage.current = null;
+                          sigData.current = null;
                           setHasStroke(false);
+                          sigDirty.current = true;
+                          scheduleSave();
                         }}
                       >
                         <Eraser className="mr-1 h-4 w-4" /> {tr("Limpar")}

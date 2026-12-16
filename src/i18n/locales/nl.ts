@@ -509,4 +509,5 @@ export const nlNotifications: Record<string, string> = {
   "Todos os funcionários": "Alle medewerkers",
   "Ver": "Bekijken",
   "{{count}} registo(s)": "{{count}} record(s)",
+  "Não foi possível guardar o rascunho.": "Het concept kon niet worden opgeslagen.",
 };

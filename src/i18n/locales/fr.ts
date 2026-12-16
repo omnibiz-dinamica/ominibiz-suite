@@ -509,4 +509,5 @@ export const frNotifications: Record<string, string> = {
   "Todos os funcionários": "Tous les employés",
   "Ver": "Voir",
   "{{count}} registo(s)": "{{count}} enregistrement(s)",
+  "Não foi possível guardar o rascunho.": "Impossible d'enregistrer le brouillon.",
 };

@@ -128,6 +128,29 @@ export async function saveDeliveryDraft(
   return data as DeliveryReport;
 }
 
+/**
+ * Guarda (ou apaga, com null) a assinatura do rascunho, para não se perder ao
+ * fechar a janela. Cada versão vai para um ficheiro novo na pasta da tarefa;
+ * a anterior é apagada (se falhar, fica apenas um ficheiro órfão privado).
+ */
+export async function saveDeliverySignatureDraft(report: DeliveryReport, signature: Blob | null): Promise<DeliveryReport> {
+  let path: string | null = null;
+  if (signature) {
+    path = deliveryPath(report.company_id, report.task_id, "assinatura", "png");
+    const up = await bucket().upload(path, signature, { contentType: "image/png", upsert: false });
+    if (up.error) throw up.error;
+  }
+  const { data, error } = await table().update({ signature_path: path }).eq("id", report.id).select("*").single();
+  if (error) {
+    if (path) await bucket().remove([path]).catch(() => undefined);
+    throw error;
+  }
+  if (report.signature_path && report.signature_path !== path) {
+    await bucket().remove([report.signature_path]).catch(() => undefined);
+  }
+  return data as DeliveryReport;
+}
+
 export async function signedUrls(paths: string[], seconds = 60 * 30): Promise<Record<string, string>> {
   if (paths.length === 0) return {};
   const { data, error } = await bucket().createSignedUrls(paths, seconds);
