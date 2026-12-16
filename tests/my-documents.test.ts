@@ -16,8 +16,8 @@ describe("18/11 — Os meus documentos (Perfil)", () => {
     expect(card).toContain('.eq("employee_visible", true)');
   });
   test("baixa original e cópia assinada; pendentes reabrem a janela", () => {
-    expect(card).toContain("download(d.signed_storage_path!)");
-    expect(card).toContain("download(d.storage_path)");
+    expect(card).toContain(`download(d.signed_storage_path!, d.file_name, " - assinado")`);
+    expect(card).toContain("download(d.storage_path, d.file_name)");
     expect(card).toContain("openPendingDocuments()");
     expect(modal).toContain("window.addEventListener(OPEN_PENDING_DOCUMENTS_EVENT, reopen)");
     expect(modal).toContain('queryKey: ["my-documents", userId, companyId]');
