@@ -10,6 +10,7 @@
  *   uma cópia assinada na pasta do funcionário.
  */
 import { supabase } from "@/integrations/supabase/client";
+import { loadPdfjs } from "@/lib/pdfjs";
 
 export type AttachmentAction = "view" | "sign";
 export type AttachmentStatus = "pending" | "viewed" | "signed";
@@ -188,10 +189,7 @@ export function chooseSignaturePlacement(
 export async function readPdfText(
   bytes: Uint8Array,
 ): Promise<{ items: PdfTextItem[]; pages: PdfPageSize[] }> {
-  const pdfjs = await import("pdfjs-dist");
-  const workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
-  (pdfjs as { GlobalWorkerOptions: { workerSrc: string } }).GlobalWorkerOptions.workerSrc =
-    workerSrc;
+  const pdfjs = await loadPdfjs();
   const doc = await pdfjs.getDocument({ data: bytes.slice() }).promise;
   const items: PdfTextItem[] = [];
   const pages: PdfPageSize[] = [];

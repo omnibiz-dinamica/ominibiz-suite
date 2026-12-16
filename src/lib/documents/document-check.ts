@@ -4,6 +4,7 @@
  * Funções puras (testadas) + preparação das imagens no navegador.
  */
 import type { DocumentReading } from "./analyze-document.functions";
+import { loadPdfjs } from "@/lib/pdfjs";
 
 export type DocProfile = {
   full_name?: string | null;
@@ -181,9 +182,7 @@ async function imageFileToDataUrl(file: File): Promise<string> {
 }
 
 async function pdfFileToDataUrls(file: File, maxPages = 2): Promise<string[]> {
-  const pdfjs = await import("pdfjs-dist");
-  const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
-  pdfjs.GlobalWorkerOptions.workerSrc = (worker as { default: string }).default;
+  const pdfjs = await loadPdfjs();
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   const out: string[] = [];
   for (let p = 1; p <= Math.min(doc.numPages, maxPages); p++) {

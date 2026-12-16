@@ -12,6 +12,7 @@ import {
   type SignaturePlacement,
 } from "@/lib/employee-attachments";
 import { tr } from "@/i18n";
+import { loadPdfjs } from "@/lib/pdfjs";
 
 export function SignaturePlacementPicker({
   pdf,
@@ -38,10 +39,7 @@ export function SignaturePlacementPicker({
     setRendering(true);
     (async () => {
       try {
-        const pdfjs = await import("pdfjs-dist");
-        const workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
-        (pdfjs as { GlobalWorkerOptions: { workerSrc: string } }).GlobalWorkerOptions.workerSrc =
-          workerSrc;
+        const pdfjs = await loadPdfjs();
         const d = await pdfjs.getDocument({ data: pdf.slice() }).promise;
         const pg = await d.getPage(page.page);
         const width = Math.max(240, (hostRef.current?.clientWidth ?? 480) - 2);

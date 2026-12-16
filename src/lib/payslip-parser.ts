@@ -1,9 +1,6 @@
 // Parser heurístico de recibos (PDF) — executado no navegador via pdfjs-dist.
 // Retorna metadados best-effort; gestor pode corrigir manualmente no drawer.
-import * as pdfjs from "pdfjs-dist";
-import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-
-(pdfjs as { GlobalWorkerOptions: { workerSrc: string } }).GlobalWorkerOptions.workerSrc = workerSrc;
+import { loadPdfjs } from "@/lib/pdfjs";
 
 export type ParsedPayslip = {
   text: string;
@@ -28,6 +25,7 @@ function parseAmount(raw: string): number | null {
 }
 
 export async function extractPdfText(file: File): Promise<string> {
+  const pdfjs = await loadPdfjs();
   const buf = await file.arrayBuffer();
   const pdf = await pdfjs.getDocument({ data: buf }).promise;
   let out = "";

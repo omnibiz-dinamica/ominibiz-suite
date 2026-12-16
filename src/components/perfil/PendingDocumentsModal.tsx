@@ -42,6 +42,7 @@ import { SignaturePlacementPicker } from "@/components/perfil/SignaturePlacement
 import { OPEN_PENDING_DOCUMENTS_EVENT } from "@/lib/pending-documents-events";
 import { saveSignatureToProfile, type SignatureKind } from "@/lib/employee-signature-save";
 import { tr } from "@/i18n";
+import { loadPdfjs } from "@/lib/pdfjs";
 
 async function toPng(bytes: Uint8Array): Promise<Uint8Array> {
   const bmp = await createImageBitmap(new Blob([bytes as BlobPart]));
@@ -247,10 +248,7 @@ function Viewer({
     let cancelled = false;
     (async () => {
       try {
-        const pdfjs = await import("pdfjs-dist");
-        const workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
-        (pdfjs as { GlobalWorkerOptions: { workerSrc: string } }).GlobalWorkerOptions.workerSrc =
-          workerSrc;
+        const pdfjs = await loadPdfjs();
         const d = await pdfjs.getDocument({ data: bytes.slice() }).promise;
         const host = pagesRef.current;
         if (!host) return;
