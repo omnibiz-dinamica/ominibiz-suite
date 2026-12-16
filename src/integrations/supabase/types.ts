@@ -68,6 +68,31 @@ export type Database = {
         }
         Relationships: []
       }
+      _omnibiz_constraint_backup: {
+        Row: {
+          conname: string
+          def: string
+          saved_at: string
+          table_name: string
+          tag: string
+        }
+        ComputedFields: never
+        Insert: {
+          conname: string
+          def: string
+          saved_at?: string
+          table_name: string
+          tag: string
+        }
+        Update: {
+          conname?: string
+          def?: string
+          saved_at?: string
+          table_name?: string
+          tag?: string
+        }
+        Relationships: []
+      }
       _omnibiz_fn_backup: {
         Row: {
           def: string
@@ -733,6 +758,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           daily_rate: number | null
+          delivery_report_required: boolean
           email: string | null
           fixed_rate: number | null
           geo_address: string | null
@@ -765,6 +791,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           daily_rate?: number | null
+          delivery_report_required?: boolean
           email?: string | null
           fixed_rate?: number | null
           geo_address?: string | null
@@ -796,6 +823,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           daily_rate?: number | null
+          delivery_report_required?: boolean
           email?: string | null
           fixed_rate?: number | null
           geo_address?: string | null
@@ -1813,6 +1841,110 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employee_documents: {
+        Row: {
+          attachment_id: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          company_id: string
+          created_at: string
+          created_by: string | null
+          doc_label: string | null
+          doc_type: string
+          id: string
+          notes: string | null
+          number: string | null
+          profile_id: string
+          renewal_note: string | null
+          renewal_requested_at: string | null
+          renewal_requested_by: string | null
+          source: string
+          status: string
+          submitted_at: string | null
+          submitted_attachment_id: string | null
+          submitted_note: string | null
+          updated_at: string
+          updated_by: string | null
+          valid_from: string | null
+          valid_until: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attachment_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          doc_label?: string | null
+          doc_type: string
+          id?: string
+          notes?: string | null
+          number?: string | null
+          profile_id: string
+          renewal_note?: string | null
+          renewal_requested_at?: string | null
+          renewal_requested_by?: string | null
+          source?: string
+          status?: string
+          submitted_at?: string | null
+          submitted_attachment_id?: string | null
+          submitted_note?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          valid_from?: string | null
+          valid_until?: string | null
+        }
+        Update: {
+          attachment_id?: string | null
+          cancel_reason?: string | null
+          cancelled_at?: string | null
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          doc_label?: string | null
+          doc_type?: string
+          id?: string
+          notes?: string | null
+          number?: string | null
+          profile_id?: string
+          renewal_note?: string | null
+          renewal_requested_at?: string | null
+          renewal_requested_by?: string | null
+          source?: string
+          status?: string
+          submitted_at?: string | null
+          submitted_attachment_id?: string | null
+          submitted_note?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          valid_from?: string | null
+          valid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employee_documents_attachment_id_fkey"
+            columns: ["attachment_id"]
+            isOneToOne: false
+            referencedRelation: "employee_attachments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_documents_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employee_documents_submitted_attachment_id_fkey"
+            columns: ["submitted_attachment_id"]
+            isOneToOne: false
+            referencedRelation: "employee_attachments"
             referencedColumns: ["id"]
           },
         ]
@@ -3736,6 +3868,10 @@ export type Database = {
           is_active: boolean
           job_title: string | null
           last_name: string | null
+          leave_note: string | null
+          leave_start: string | null
+          leave_type: string | null
+          leave_until: string | null
           main_doc_expires_at: string | null
           main_doc_number: string | null
           main_doc_type: string | null
@@ -3809,6 +3945,10 @@ export type Database = {
           is_active?: boolean
           job_title?: string | null
           last_name?: string | null
+          leave_note?: string | null
+          leave_start?: string | null
+          leave_type?: string | null
+          leave_until?: string | null
           main_doc_expires_at?: string | null
           main_doc_number?: string | null
           main_doc_type?: string | null
@@ -3881,6 +4021,10 @@ export type Database = {
           is_active?: boolean
           job_title?: string | null
           last_name?: string | null
+          leave_note?: string | null
+          leave_start?: string | null
+          leave_type?: string | null
+          leave_until?: string | null
           main_doc_expires_at?: string | null
           main_doc_number?: string | null
           main_doc_type?: string | null
@@ -5374,6 +5518,88 @@ export type Database = {
         }
         Relationships: []
       }
+      task_delivery_reports: {
+        Row: {
+          after_paths: string[]
+          answers: NonNullable<Json>
+          before_paths: string[]
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          language: string | null
+          notes: string | null
+          pdf_path: string | null
+          report_number: number | null
+          signature_path: string | null
+          status: string
+          submitted_at: string | null
+          submitted_by: string | null
+          supervisor_name: string | null
+          task_id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          after_paths?: string[]
+          answers?: NonNullable<Json>
+          before_paths?: string[]
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          language?: string | null
+          notes?: string | null
+          pdf_path?: string | null
+          report_number?: number | null
+          signature_path?: string | null
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          supervisor_name?: string | null
+          task_id: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          after_paths?: string[]
+          answers?: NonNullable<Json>
+          before_paths?: string[]
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          language?: string | null
+          notes?: string | null
+          pdf_path?: string | null
+          report_number?: number | null
+          signature_path?: string | null
+          status?: string
+          submitted_at?: string | null
+          submitted_by?: string | null
+          supervisor_name?: string | null
+          task_id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_delivery_reports_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_delivery_reports_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_documents: {
         Row: {
           company_id: string
@@ -5422,6 +5648,55 @@ export type Database = {
           },
           {
             foreignKeyName: "task_documents_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_manager_notes: {
+        Row: {
+          body: string
+          company_id: string
+          created_at: string
+          created_by: string
+          created_by_name: string | null
+          id: string
+          task_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          company_id: string
+          created_at?: string
+          created_by?: string
+          created_by_name?: string | null
+          id?: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          company_id?: string
+          created_at?: string
+          created_by?: string
+          created_by_name?: string | null
+          id?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_manager_notes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_manager_notes_task_id_fkey"
             columns: ["task_id"]
             isOneToOne: false
             referencedRelation: "tasks"
@@ -5622,6 +5897,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -5675,6 +5951,7 @@ export type Database = {
           created_by: string
           deleted_at?: string | null
           deleted_by?: string | null
+          delivery_report_required?: boolean | null
           description?: string | null
           due_at?: string | null
           id?: string
@@ -5727,6 +6004,7 @@ export type Database = {
           created_by?: string
           deleted_at?: string | null
           deleted_by?: string | null
+          delivery_report_required?: boolean | null
           description?: string | null
           due_at?: string | null
           id?: string
@@ -7358,6 +7636,34 @@ export type Database = {
         Args: { _end: string; _start: string }
         Returns: string
       }
+      _employee_doc_from_profile: {
+        Args: {
+          _company: string
+          _new_num: string
+          _new_until: string
+          _old_num: string
+          _old_until: string
+          _profile: string
+          _type: string
+        }
+        Returns: undefined
+      }
+      _employee_document_event: {
+        Args: {
+          _action: string
+          _doc: Omit<
+            Database["public"]["Tables"]["employee_documents"]["Row"],
+            Database["public"]["Tables"]["employee_documents"]["ComputedFields"]
+          >
+          _extra: Json
+          _summary: string
+        }
+        Returns: undefined
+      }
+      _employee_document_label: {
+        Args: { _label: string; _type: string }
+        Returns: string
+      }
       _employee_emit: {
         Args: {
           _action: string
@@ -7416,6 +7722,7 @@ export type Database = {
         Args: { _company_id: string; _uid: string }
         Returns: boolean
       }
+      _profiles_leave_label: { Args: { _type: string }; Returns: string }
       _punch_evaluate_geo: {
         Args: {
           p_accuracy_m: number
@@ -7498,6 +7805,7 @@ export type Database = {
         }
         Returns: string
       }
+      _try_uuid: { Args: { _t: string }; Returns: string }
       _work_item_can_manage: {
         Args: { _company: string; _uid: string }
         Returns: boolean
@@ -7800,6 +8108,35 @@ export type Database = {
           _swift?: string
         }
         Returns: string
+      }
+      employee_document_renew: {
+        Args: {
+          _document_id: string
+          _notes?: string
+          _number: string
+          _valid_from: string
+          _valid_until: string
+        }
+        Returns: string
+      }
+      employee_document_request_renewal: {
+        Args: {
+          _document_id: string
+          _note?: string
+          _notify_employee?: boolean
+        }
+        Returns: Json
+      }
+      employee_document_submit: {
+        Args: {
+          _document_id: string
+          _file_name: string
+          _mime_type: string
+          _note?: string
+          _size_bytes: number
+          _storage_path: string
+        }
+        Returns: Json
       }
       employee_export_profiles: {
         Args: { _company_id: string; _profile_id?: string }
@@ -8311,6 +8648,10 @@ export type Database = {
         Args: { _is_internal: boolean; _message: string; _ticket_id: string }
         Returns: string
       }
+      profiles_end_expired_leaves: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       punch_admin_change_task_client: {
         Args: { _client_id: string; _reason: string; _time_entry_id: string }
         Returns: Json
@@ -8364,6 +8705,100 @@ export type Database = {
       }
       punch_admin_create_with_task: {
         Args: { _payload: Json; _reason: string; _task: Json }
+        Returns: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          effective_minutes: number | null
+          end_geo_reason_code:
+            | Database["public"]["Enums"]["geo_reason_code"]
+            | null
+          end_geo_reason_text: string | null
+          end_geo_status: Database["public"]["Enums"]["geo_status"] | null
+          ended_at: string | null
+          entry_kind: string
+          geo_policy_version: number | null
+          id: string
+          is_offline: boolean
+          last_edit_reason: string | null
+          last_edited_at: string | null
+          last_edited_by: string | null
+          notes: string | null
+          offline_synced_at: string | null
+          origin: string
+          paid_leave_minutes: number | null
+          paused_at: string | null
+          prior_pause_seconds: number
+          resumed_at: string | null
+          start_geo_reason_code:
+            | Database["public"]["Enums"]["geo_reason_code"]
+            | null
+          start_geo_reason_text: string | null
+          start_geo_status: Database["public"]["Enums"]["geo_status"] | null
+          started_at: string
+          task_id: string | null
+          updated_at: string
+          user_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "time_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      punch_admin_move_to_task: {
+        Args: { _id: string; _reason: string; _task_id: string }
+        Returns: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          effective_minutes: number | null
+          end_geo_reason_code:
+            | Database["public"]["Enums"]["geo_reason_code"]
+            | null
+          end_geo_reason_text: string | null
+          end_geo_status: Database["public"]["Enums"]["geo_status"] | null
+          ended_at: string | null
+          entry_kind: string
+          geo_policy_version: number | null
+          id: string
+          is_offline: boolean
+          last_edit_reason: string | null
+          last_edited_at: string | null
+          last_edited_by: string | null
+          notes: string | null
+          offline_synced_at: string | null
+          origin: string
+          paid_leave_minutes: number | null
+          paused_at: string | null
+          prior_pause_seconds: number
+          resumed_at: string | null
+          start_geo_reason_code:
+            | Database["public"]["Enums"]["geo_reason_code"]
+            | null
+          start_geo_reason_text: string | null
+          start_geo_status: Database["public"]["Enums"]["geo_status"] | null
+          started_at: string
+          task_id: string | null
+          updated_at: string
+          user_id: string
+          void_reason: string | null
+          voided_at: string | null
+          voided_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "time_entries"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      punch_admin_restore_void: {
+        Args: { _id: string; _reason: string }
         Returns: {
           company_id: string
           created_at: string
@@ -8923,6 +9358,10 @@ export type Database = {
         }
       }
       punch_pause_v2: { Args: { p_input: Json }; Returns: Json }
+      punch_period_is_closed: {
+        Args: { _at: string; _company_id: string; _user_id: string }
+        Returns: boolean
+      }
       punch_recover_open_entry: {
         Args: {
           _complete_task?: boolean
@@ -9088,6 +9527,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -9563,6 +10003,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -9624,6 +10065,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -9693,6 +10135,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -9732,6 +10175,23 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      task_delivery_can_access: {
+        Args: { _company_id: string; _task_id: string }
+        Returns: boolean
+      }
+      task_delivery_can_write: {
+        Args: { _company_id: string; _task_id: string }
+        Returns: boolean
+      }
+      task_delivery_status: {
+        Args: { _task_ids: string[] }
+        Returns: {
+          report_number: number
+          required: boolean
+          status: string
+          task_id: string
+        }[]
+      }
       task_effective_punch_mode: {
         Args: { _task_id: string }
         Returns: Database["public"]["Enums"]["punch_mode"]
@@ -9746,6 +10206,10 @@ export type Database = {
         Returns: Json
       }
       task_group_progress: { Args: { _task_id: string }; Returns: Json }
+      task_group_set_client: {
+        Args: { _client_id: string; _task_id: string }
+        Returns: Json
+      }
       task_mark_absent: {
         Args: { _justified?: boolean; _reason: string; _task_id: string }
         Returns: {
@@ -9768,6 +10232,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -9829,6 +10294,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -9906,6 +10372,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -9991,6 +10458,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -10053,6 +10521,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -10123,6 +10592,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -10184,6 +10654,7 @@ export type Database = {
           created_by: string
           deleted_at: string | null
           deleted_by: string | null
+          delivery_report_required: boolean | null
           description: string | null
           due_at: string | null
           id: string
@@ -10462,6 +10933,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           daily_rate: number | null
+          delivery_report_required: boolean
           email: string | null
           fixed_rate: number | null
           geo_address: string | null
@@ -10572,6 +11044,10 @@ export type Database = {
           is_active: boolean
           job_title: string | null
           last_name: string | null
+          leave_note: string | null
+          leave_start: string | null
+          leave_type: string | null
+          leave_until: string | null
           main_doc_expires_at: string | null
           main_doc_number: string | null
           main_doc_type: string | null
@@ -10978,6 +11454,9 @@ export type Database = {
         | "employee_document_signed"
         | "employee_document_viewed"
         | "manager_message"
+        | "employee_document_expiring"
+        | "employee_document_requested"
+        | "employee_document_submitted"
       notification_priority: "baixa" | "media" | "alta" | "urgente"
       notification_state:
         | "nova"
@@ -11317,6 +11796,9 @@ export const Constants = {
         "employee_document_signed",
         "employee_document_viewed",
         "manager_message",
+        "employee_document_expiring",
+        "employee_document_requested",
+        "employee_document_submitted",
       ],
       notification_priority: ["baixa", "media", "alta", "urgente"],
       notification_state: [
