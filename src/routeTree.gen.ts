@@ -36,6 +36,7 @@ import { Route as AppTrabalhoExtraRouteImport } from './routes/app.trabalho-extr
 import { Route as AppRelatoriosEntregaRouteImport } from './routes/app.relatorios-entrega'
 import { Route as SignTokenRouteImport } from './routes/sign.$token'
 import { Route as ApiEmailSendRouteImport } from './routes/api/email/send'
+import { Route as ApiEmailDeliveryReportRouteImport } from './routes/api/email/delivery-report'
 import { Route as ApiExpensesAttachmentsRouteImport } from './routes/api/expenses/attachments'
 import { Route as ApiSupportTicketCreatedEmailRouteImport } from './routes/api/support/ticket-created-email'
 import { Route as ApiUsersEmailChangeRequestsRouteImport } from './routes/api/users/email-change-requests'
@@ -224,6 +225,11 @@ const SignTokenRoute = SignTokenRouteImport.update({
 const ApiEmailSendRoute = ApiEmailSendRouteImport.update({
   id: '/api/email/send',
   path: '/api/email/send',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEmailDeliveryReportRoute = ApiEmailDeliveryReportRouteImport.update({
+  id: '/api/email/delivery-report',
+  path: '/api/email/delivery-report',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiExpensesAttachmentsRoute = ApiExpensesAttachmentsRouteImport.update({
@@ -543,6 +549,7 @@ export interface FileRoutesByFullPath {
   '/sign/$token': typeof SignTokenRoute
   '/app/': typeof AppIndexRoute
   '/api/email/send': typeof ApiEmailSendRoute
+  '/api/email/delivery-report': typeof ApiEmailDeliveryReportRoute
   '/api/expenses/attachments': typeof ApiExpensesAttachmentsRoute
   '/api/support/ticket-created-email': typeof ApiSupportTicketCreatedEmailRoute
   '/api/users/email-change-requests': typeof ApiUsersEmailChangeRequestsRoute
@@ -623,6 +630,7 @@ export interface FileRoutesByTo {
   '/sign/$token': typeof SignTokenRoute
   '/app': typeof AppIndexRoute
   '/api/email/send': typeof ApiEmailSendRoute
+  '/api/email/delivery-report': typeof ApiEmailDeliveryReportRoute
   '/api/expenses/attachments': typeof ApiExpensesAttachmentsRoute
   '/api/support/ticket-created-email': typeof ApiSupportTicketCreatedEmailRoute
   '/api/users/email-change-requests': typeof ApiUsersEmailChangeRequestsRoute
@@ -707,6 +715,7 @@ export interface FileRoutesById {
   '/sign/$token': typeof SignTokenRoute
   '/app/': typeof AppIndexRoute
   '/api/email/send': typeof ApiEmailSendRoute
+  '/api/email/delivery-report': typeof ApiEmailDeliveryReportRoute
   '/api/expenses/attachments': typeof ApiExpensesAttachmentsRoute
   '/api/support/ticket-created-email': typeof ApiSupportTicketCreatedEmailRoute
   '/api/users/email-change-requests': typeof ApiUsersEmailChangeRequestsRoute
@@ -792,6 +801,7 @@ export interface FileRouteTypes {
     | '/sign/$token'
     | '/app/'
     | '/api/email/send'
+    | '/api/email/delivery-report'
     | '/api/expenses/attachments'
     | '/api/support/ticket-created-email'
     | '/api/users/email-change-requests'
@@ -872,6 +882,7 @@ export interface FileRouteTypes {
     | '/sign/$token'
     | '/app'
     | '/api/email/send'
+    | '/api/email/delivery-report'
     | '/api/expenses/attachments'
     | '/api/support/ticket-created-email'
     | '/api/users/email-change-requests'
@@ -955,6 +966,7 @@ export interface FileRouteTypes {
     | '/sign/$token'
     | '/app/'
     | '/api/email/send'
+    | '/api/email/delivery-report'
     | '/api/expenses/attachments'
     | '/api/support/ticket-created-email'
     | '/api/users/email-change-requests'
@@ -1019,6 +1031,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignTokenRoute: typeof SignTokenRoute
   ApiEmailSendRoute: typeof ApiEmailSendRoute
+  ApiEmailDeliveryReportRoute: typeof ApiEmailDeliveryReportRoute
   ApiExpensesAttachmentsRoute: typeof ApiExpensesAttachmentsRoute
   ApiSupportTicketCreatedEmailRoute: typeof ApiSupportTicketCreatedEmailRoute
   ApiUsersEmailChangeRequestsRoute: typeof ApiUsersEmailChangeRequestsRoute
@@ -1219,6 +1232,13 @@ declare module '@tanstack/react-router' {
       path: '/api/email/send'
       fullPath: '/api/email/send'
       preLoaderRoute: typeof ApiEmailSendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/email/delivery-report': {
+      id: '/api/email/delivery-report'
+      path: '/api/email/delivery-report'
+      fullPath: '/api/email/delivery-report'
+      preLoaderRoute: typeof ApiEmailDeliveryReportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/expenses/attachments': {
@@ -1808,6 +1828,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignTokenRoute: SignTokenRoute,
   ApiEmailSendRoute: ApiEmailSendRoute,
+  ApiEmailDeliveryReportRoute: ApiEmailDeliveryReportRoute,
   ApiExpensesAttachmentsRoute: ApiExpensesAttachmentsRoute,
   ApiSupportTicketCreatedEmailRoute: ApiSupportTicketCreatedEmailRoute,
   ApiUsersEmailChangeRequestsRoute: ApiUsersEmailChangeRequestsRoute,

@@ -15,6 +15,7 @@ const TEXT: Record<Lang, {
   button: string
   expires: (days: number) => string
   noLink: string
+  attached: string
   footer: (brand: string) => string
 }> = {
   'pt-BR': {
@@ -23,6 +24,7 @@ const TEXT: Record<Lang, {
     button: 'Abrir o PDF',
     expires: (d) => `Este link funciona durante ${d} dias.`,
     noLink: 'Abra o relatório na aplicação.',
+    attached: 'O PDF do relatório segue em anexo.',
     footer: (b) => `${b} · Este e-mail foi enviado automaticamente.`,
   },
   en: {
@@ -31,6 +33,7 @@ const TEXT: Record<Lang, {
     button: 'Open the PDF',
     expires: (d) => `This link works for ${d} days.`,
     noLink: 'Open the report in the app.',
+    attached: 'The report PDF is attached.',
     footer: (b) => `${b} · This e-mail was sent automatically.`,
   },
   'nl-BE': {
@@ -39,6 +42,7 @@ const TEXT: Record<Lang, {
     button: 'De pdf openen',
     expires: (d) => `Deze link werkt ${d} dagen.`,
     noLink: 'Open het rapport in de app.',
+    attached: 'De pdf van het rapport zit in de bijlage.',
     footer: (b) => `${b} · Deze e-mail werd automatisch verzonden.`,
   },
   'fr-BE': {
@@ -47,6 +51,7 @@ const TEXT: Record<Lang, {
     button: 'Ouvrir le PDF',
     expires: (d) => `Ce lien fonctionne pendant ${d} jours.`,
     noLink: "Ouvrez le rapport dans l'application.",
+    attached: 'Le PDF du rapport est en pièce jointe.',
     footer: (b) => `${b} · Cet e-mail a été envoyé automatiquement.`,
   },
 }
@@ -62,9 +67,11 @@ interface Props extends BrandProps {
   downloadUrl?: string
   appUrl?: string
   days?: number
+  /** 16/12/2026: o PDF vai em anexo (sem link para fora da app). */
+  attached?: boolean
 }
 
-const Email = ({ language, clientName, reportNumber, downloadUrl, appUrl, days = 30, ...brandProps }: Props) => {
+const Email = ({ language, clientName, reportNumber, downloadUrl, appUrl, days = 30, attached, ...brandProps }: Props) => {
   const brand = resolveBrand(brandProps)
   const t = pick(language)
   const client = clientName || '—'
@@ -79,7 +86,16 @@ const Email = ({ language, clientName, reportNumber, downloadUrl, appUrl, days =
           </Section>
           <Heading style={styles.h1}>{t.title}</Heading>
           <Text style={styles.text}>{t.intro(client, reportNumber ? String(reportNumber) : '')}</Text>
-          {downloadUrl ? (
+          {attached ? (
+            <Section style={styles.card}>
+              <Text style={{ ...styles.text, margin: 0 }}>{t.attached}</Text>
+              {appUrl ? (
+                <Text style={{ ...styles.small, margin: '8px 0 0' }}>
+                  <a href={appUrl}>{t.noLink}</a>
+                </Text>
+              ) : null}
+            </Section>
+          ) : downloadUrl ? (
             <>
               <Button href={downloadUrl} style={{ ...styles.buttonBase, backgroundColor: brand.primary }}>
                 {t.button}

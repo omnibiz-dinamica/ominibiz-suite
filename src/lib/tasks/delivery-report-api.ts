@@ -4,8 +4,7 @@
  * (docs/sql/relatorio_entrega_20261215_aplicar.sql).
  */
 import { supabase } from "@/integrations/supabase/client";
-import { currentLanguage, translator, type AppLanguage } from "@/i18n";
-import { sendTransactionalEmail } from "@/lib/email/send";
+import { currentLanguage, type AppLanguage } from "@/i18n";
 import { buildAppUrl } from "@/lib/app-url";
 import {
   DELIVERY_BUCKET,
@@ -282,38 +281,29 @@ export async function submitDeliveryReport(input: SubmitInput): Promise<{ report
   }
 }
 
-const EMAIL_LINK_DAYS = 30;
-
-/** Manda o link do PDF (30 dias) para o e-mail de quem enviou o relatório. */
+/**
+ * 16/12/2026: manda o PDF EM ANEXO para o e-mail de quem enviou o relatório
+ * (como no sistema de referência). O servidor valida o pedido, lê o PDF do
+ * bucket privado e envia-o anexado na língua do relatório.
+ */
 export async function emailDeliveryReport(
   report: DeliveryReport,
-  clientName: string,
-  language: AppLanguage = currentLanguage(),
+  _clientName?: string,
+  _language?: AppLanguage,
 ): Promise<boolean> {
-  if (!report.pdf_path) return false;
+  if (!report.pdf_path || report.status !== "enviado") return false;
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user?.email) return false;
-  const link = await signedUrls([report.pdf_path], EMAIL_LINK_DAYS * 86400);
-  const t = translator(language);
-  await sendTransactionalEmail({
-    templateName: "delivery_report",
-    recipientEmail: user.email,
-    idempotencyKey: `delivery-report-${report.id}-${report.updated_at}`,
-    triggerSource: "delivery_report",
-    companyId: report.company_id,
-    templateData: {
-      language,
-      clientName,
-      reportNumber: report.report_number,
-      downloadUrl: link[report.pdf_path],
-      appUrl: buildAppUrl("/app/ponto"),
-      days: EMAIL_LINK_DAYS,
-      subject: `${t("Relatório de entrega")} — ${clientName}`,
-    },
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token) return false;
+  const res = await fetch("/api/email/delivery-report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+    body: JSON.stringify({ reportId: report.id, appUrl: buildAppUrl("/app/ponto") }),
   });
-  return true;
+  if (!res.ok) return false;
+  const body = (await res.json().catch(() => ({}))) as { success?: boolean };
+  return body.success === true;
 }
 
 export async function openDeliveryPdf(report: DeliveryReport, clientName: string): Promise<void> {
