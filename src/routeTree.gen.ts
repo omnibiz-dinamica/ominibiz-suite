@@ -29,14 +29,14 @@ import { Route as AppNotasRouteImport } from './routes/app.notas'
 import { Route as AppNotificacoesRouteImport } from './routes/app.notificacoes'
 import { Route as AppPerfilRouteImport } from './routes/app.perfil'
 import { Route as AppPontoRouteImport } from './routes/app.ponto'
+import { Route as AppRelatoriosEntregaRouteImport } from './routes/app.relatorios-entrega'
 import { Route as AppRhRouteImport } from './routes/app.rh'
 import { Route as AppSuporteRouteImport } from './routes/app.suporte'
 import { Route as AppTarefasRouteImport } from './routes/app.tarefas'
 import { Route as AppTrabalhoExtraRouteImport } from './routes/app.trabalho-extra'
-import { Route as AppRelatoriosEntregaRouteImport } from './routes/app.relatorios-entrega'
 import { Route as SignTokenRouteImport } from './routes/sign.$token'
-import { Route as ApiEmailSendRouteImport } from './routes/api/email/send'
 import { Route as ApiEmailDeliveryReportRouteImport } from './routes/api/email/delivery-report'
+import { Route as ApiEmailSendRouteImport } from './routes/api/email/send'
 import { Route as ApiExpensesAttachmentsRouteImport } from './routes/api/expenses/attachments'
 import { Route as ApiSupportTicketCreatedEmailRouteImport } from './routes/api/support/ticket-created-email'
 import { Route as ApiUsersEmailChangeRequestsRouteImport } from './routes/api/users/email-change-requests'
@@ -192,6 +192,11 @@ const AppPontoRoute = AppPontoRouteImport.update({
   path: '/ponto',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRelatoriosEntregaRoute = AppRelatoriosEntregaRouteImport.update({
+  id: '/relatorios-entrega',
+  path: '/relatorios-entrega',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRhRoute = AppRhRouteImport.update({
   id: '/rh',
   path: '/rh',
@@ -212,24 +217,19 @@ const AppTrabalhoExtraRoute = AppTrabalhoExtraRouteImport.update({
   path: '/trabalho-extra',
   getParentRoute: () => AppRoute,
 } as any)
-const AppRelatoriosEntregaRoute = AppRelatoriosEntregaRouteImport.update({
-  id: '/relatorios-entrega',
-  path: '/relatorios-entrega',
-  getParentRoute: () => AppRoute,
-} as any)
 const SignTokenRoute = SignTokenRouteImport.update({
   id: '/sign/$token',
   path: '/sign/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiEmailSendRoute = ApiEmailSendRouteImport.update({
-  id: '/api/email/send',
-  path: '/api/email/send',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiEmailDeliveryReportRoute = ApiEmailDeliveryReportRouteImport.update({
   id: '/api/email/delivery-report',
   path: '/api/email/delivery-report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEmailSendRoute = ApiEmailSendRouteImport.update({
+  id: '/api/email/send',
+  path: '/api/email/send',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiExpensesAttachmentsRoute = ApiExpensesAttachmentsRouteImport.update({
@@ -541,15 +541,15 @@ export interface FileRoutesByFullPath {
   '/app/notificacoes': typeof AppNotificacoesRoute
   '/app/perfil': typeof AppPerfilRoute
   '/app/ponto': typeof AppPontoRoute
+  '/app/relatorios-entrega': typeof AppRelatoriosEntregaRoute
   '/app/rh': typeof AppRhRouteWithChildren
   '/app/suporte': typeof AppSuporteRouteWithChildren
   '/app/tarefas': typeof AppTarefasRoute
   '/app/trabalho-extra': typeof AppTrabalhoExtraRoute
-  '/app/relatorios-entrega': typeof AppRelatoriosEntregaRoute
   '/sign/$token': typeof SignTokenRoute
   '/app/': typeof AppIndexRoute
-  '/api/email/send': typeof ApiEmailSendRoute
   '/api/email/delivery-report': typeof ApiEmailDeliveryReportRoute
+  '/api/email/send': typeof ApiEmailSendRoute
   '/api/expenses/attachments': typeof ApiExpensesAttachmentsRoute
   '/api/support/ticket-created-email': typeof ApiSupportTicketCreatedEmailRoute
   '/api/users/email-change-requests': typeof ApiUsersEmailChangeRequestsRoute
@@ -623,14 +623,14 @@ export interface FileRoutesByTo {
   '/app/notificacoes': typeof AppNotificacoesRoute
   '/app/perfil': typeof AppPerfilRoute
   '/app/ponto': typeof AppPontoRoute
+  '/app/relatorios-entrega': typeof AppRelatoriosEntregaRoute
   '/app/suporte': typeof AppSuporteRouteWithChildren
   '/app/tarefas': typeof AppTarefasRoute
   '/app/trabalho-extra': typeof AppTrabalhoExtraRoute
-  '/app/relatorios-entrega': typeof AppRelatoriosEntregaRoute
   '/sign/$token': typeof SignTokenRoute
   '/app': typeof AppIndexRoute
-  '/api/email/send': typeof ApiEmailSendRoute
   '/api/email/delivery-report': typeof ApiEmailDeliveryReportRoute
+  '/api/email/send': typeof ApiEmailSendRoute
   '/api/expenses/attachments': typeof ApiExpensesAttachmentsRoute
   '/api/support/ticket-created-email': typeof ApiSupportTicketCreatedEmailRoute
   '/api/users/email-change-requests': typeof ApiUsersEmailChangeRequestsRoute
@@ -707,15 +707,15 @@ export interface FileRoutesById {
   '/app/notificacoes': typeof AppNotificacoesRoute
   '/app/perfil': typeof AppPerfilRoute
   '/app/ponto': typeof AppPontoRoute
+  '/app/relatorios-entrega': typeof AppRelatoriosEntregaRoute
   '/app/rh': typeof AppRhRouteWithChildren
   '/app/suporte': typeof AppSuporteRouteWithChildren
   '/app/tarefas': typeof AppTarefasRoute
   '/app/trabalho-extra': typeof AppTrabalhoExtraRoute
-  '/app/relatorios-entrega': typeof AppRelatoriosEntregaRoute
   '/sign/$token': typeof SignTokenRoute
   '/app/': typeof AppIndexRoute
-  '/api/email/send': typeof ApiEmailSendRoute
   '/api/email/delivery-report': typeof ApiEmailDeliveryReportRoute
+  '/api/email/send': typeof ApiEmailSendRoute
   '/api/expenses/attachments': typeof ApiExpensesAttachmentsRoute
   '/api/support/ticket-created-email': typeof ApiSupportTicketCreatedEmailRoute
   '/api/users/email-change-requests': typeof ApiUsersEmailChangeRequestsRoute
@@ -793,15 +793,15 @@ export interface FileRouteTypes {
     | '/app/notificacoes'
     | '/app/perfil'
     | '/app/ponto'
+    | '/app/relatorios-entrega'
     | '/app/rh'
     | '/app/suporte'
     | '/app/tarefas'
     | '/app/trabalho-extra'
-    | '/app/relatorios-entrega'
     | '/sign/$token'
     | '/app/'
-    | '/api/email/send'
     | '/api/email/delivery-report'
+    | '/api/email/send'
     | '/api/expenses/attachments'
     | '/api/support/ticket-created-email'
     | '/api/users/email-change-requests'
@@ -875,14 +875,14 @@ export interface FileRouteTypes {
     | '/app/notificacoes'
     | '/app/perfil'
     | '/app/ponto'
+    | '/app/relatorios-entrega'
     | '/app/suporte'
     | '/app/tarefas'
     | '/app/trabalho-extra'
-    | '/app/relatorios-entrega'
     | '/sign/$token'
     | '/app'
-    | '/api/email/send'
     | '/api/email/delivery-report'
+    | '/api/email/send'
     | '/api/expenses/attachments'
     | '/api/support/ticket-created-email'
     | '/api/users/email-change-requests'
@@ -958,15 +958,15 @@ export interface FileRouteTypes {
     | '/app/notificacoes'
     | '/app/perfil'
     | '/app/ponto'
+    | '/app/relatorios-entrega'
     | '/app/rh'
     | '/app/suporte'
     | '/app/tarefas'
     | '/app/trabalho-extra'
-    | '/app/relatorios-entrega'
     | '/sign/$token'
     | '/app/'
-    | '/api/email/send'
     | '/api/email/delivery-report'
+    | '/api/email/send'
     | '/api/expenses/attachments'
     | '/api/support/ticket-created-email'
     | '/api/users/email-change-requests'
@@ -1030,8 +1030,8 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignTokenRoute: typeof SignTokenRoute
-  ApiEmailSendRoute: typeof ApiEmailSendRoute
   ApiEmailDeliveryReportRoute: typeof ApiEmailDeliveryReportRoute
+  ApiEmailSendRoute: typeof ApiEmailSendRoute
   ApiExpensesAttachmentsRoute: typeof ApiExpensesAttachmentsRoute
   ApiSupportTicketCreatedEmailRoute: typeof ApiSupportTicketCreatedEmailRoute
   ApiUsersEmailChangeRequestsRoute: typeof ApiUsersEmailChangeRequestsRoute
@@ -1185,6 +1185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPontoRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/relatorios-entrega': {
+      id: '/app/relatorios-entrega'
+      path: '/relatorios-entrega'
+      fullPath: '/app/relatorios-entrega'
+      preLoaderRoute: typeof AppRelatoriosEntregaRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/rh': {
       id: '/app/rh'
       path: '/rh'
@@ -1213,13 +1220,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTrabalhoExtraRouteImport
       parentRoute: typeof AppRoute
     }
-    '/app/relatorios-entrega': {
-      id: '/app/relatorios-entrega'
-      path: '/relatorios-entrega'
-      fullPath: '/app/relatorios-entrega'
-      preLoaderRoute: typeof AppRelatoriosEntregaRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/sign/$token': {
       id: '/sign/$token'
       path: '/sign/$token'
@@ -1227,18 +1227,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/email/send': {
-      id: '/api/email/send'
-      path: '/api/email/send'
-      fullPath: '/api/email/send'
-      preLoaderRoute: typeof ApiEmailSendRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/email/delivery-report': {
       id: '/api/email/delivery-report'
       path: '/api/email/delivery-report'
       fullPath: '/api/email/delivery-report'
       preLoaderRoute: typeof ApiEmailDeliveryReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/email/send': {
+      id: '/api/email/send'
+      path: '/api/email/send'
+      fullPath: '/api/email/send'
+      preLoaderRoute: typeof ApiEmailSendRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/expenses/attachments': {
@@ -1720,11 +1720,11 @@ interface AppRouteChildren {
   AppNotificacoesRoute: typeof AppNotificacoesRoute
   AppPerfilRoute: typeof AppPerfilRoute
   AppPontoRoute: typeof AppPontoRoute
+  AppRelatoriosEntregaRoute: typeof AppRelatoriosEntregaRoute
   AppRhRoute: typeof AppRhRouteWithChildren
   AppSuporteRoute: typeof AppSuporteRouteWithChildren
   AppTarefasRoute: typeof AppTarefasRoute
   AppTrabalhoExtraRoute: typeof AppTrabalhoExtraRoute
-  AppRelatoriosEntregaRoute: typeof AppRelatoriosEntregaRoute
   AppIndexRoute: typeof AppIndexRoute
   AppContabilidadeFolhasPontoRoute: typeof AppContabilidadeFolhasPontoRoute
   AppLojasCaixaRoute: typeof AppLojasCaixaRoute
@@ -1776,11 +1776,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppNotificacoesRoute: AppNotificacoesRoute,
   AppPerfilRoute: AppPerfilRoute,
   AppPontoRoute: AppPontoRoute,
+  AppRelatoriosEntregaRoute: AppRelatoriosEntregaRoute,
   AppRhRoute: AppRhRouteWithChildren,
   AppSuporteRoute: AppSuporteRouteWithChildren,
   AppTarefasRoute: AppTarefasRoute,
   AppTrabalhoExtraRoute: AppTrabalhoExtraRoute,
-  AppRelatoriosEntregaRoute: AppRelatoriosEntregaRoute,
   AppIndexRoute: AppIndexRoute,
   AppContabilidadeFolhasPontoRoute: AppContabilidadeFolhasPontoRoute,
   AppLojasCaixaRoute: AppLojasCaixaRoute,
@@ -1827,8 +1827,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignTokenRoute: SignTokenRoute,
-  ApiEmailSendRoute: ApiEmailSendRoute,
   ApiEmailDeliveryReportRoute: ApiEmailDeliveryReportRoute,
+  ApiEmailSendRoute: ApiEmailSendRoute,
   ApiExpensesAttachmentsRoute: ApiExpensesAttachmentsRoute,
   ApiSupportTicketCreatedEmailRoute: ApiSupportTicketCreatedEmailRoute,
   ApiUsersEmailChangeRequestsRoute: ApiUsersEmailChangeRequestsRoute,
