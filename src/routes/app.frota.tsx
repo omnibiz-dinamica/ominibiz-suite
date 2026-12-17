@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import { Car, Fuel, CreditCard, Plus, History, X, Pencil, Power, Trash2 } from "lucide-react";
+import { Car, Fuel, CreditCard, Plus, History, X, Pencil, Power, Trash2, Search, Check } from "lucide-react";
+import { searchVehicles } from "@/lib/fleet/vehicle-search";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import {
   VEHICLE_BRANDS,
@@ -922,13 +923,9 @@ function FuelForm({
         <p className="text-sm text-muted-foreground">Nenhum veículo disponível.</p>
       ) : (
         <div className="grid gap-3 md:grid-cols-3">
-          <div>
+          <div className="md:col-span-3">
             <Label>Veículo</Label>
-            <select className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-              value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
-              <option value="">Selecionar…</option>
-              {vehicles.map((v) => <option key={v.id} value={v.id}>{v.plate} — {[v.brand, v.model].filter(Boolean).join(" ")}</option>)}
-            </select>
+            <VehiclePicker vehicles={vehicles} value={vehicleId} onChange={setVehicleId} />
           </div>
           <div><Label>KM atual</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
           <div>
@@ -1115,5 +1112,89 @@ function BrandModelPicker({
         )}
       </div>
     </>
+  );
+}
+
+
+/**
+ * 17/12/2026: escolha do veículo com pesquisa (matrícula, marca, modelo).
+ * No telemóvel a lista é tocável e tem rolagem própria.
+ */
+function VehiclePicker({
+  vehicles,
+  value,
+  onChange,
+}: {
+  vehicles: Vehicle[];
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(!value);
+  const selected = vehicles.find((v) => v.id === value) ?? null;
+  const results = useMemo(() => searchVehicles(vehicles, query), [vehicles, query]);
+  const label = (v: Vehicle) => [v.brand, v.model].filter(Boolean).join(" ");
+
+  if (selected && !open) {
+    return (
+      <div className="mt-1 flex items-center justify-between gap-2 rounded-md border border-input px-3 py-2">
+        <div className="min-w-0">
+          <div className="font-medium">{selected.plate}</div>
+          <div className="truncate text-xs text-muted-foreground">{label(selected) || "—"}</div>
+        </div>
+        <Button type="button" variant="outline" size="sm" className="h-10 shrink-0" onClick={() => { setQuery(""); setOpen(true); }}>
+          Trocar
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-1 space-y-2">
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          type="search"
+          inputMode="search"
+          autoComplete="off"
+          className="h-11 pl-9"
+          placeholder="Pesquisar matrícula, marca ou modelo"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Pesquisar veículo"
+          data-testid="fleet-vehicle-search"
+        />
+      </div>
+      {results.length === 0 ? (
+        <p className="rounded-md border border-dashed border-border p-3 text-center text-sm text-muted-foreground">
+          Nenhum veículo encontrado para "{query}".
+        </p>
+      ) : (
+        <ul className="max-h-64 divide-y divide-border overflow-y-auto overscroll-contain rounded-md border border-border" role="listbox">
+          {results.map((v) => (
+            <li key={v.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={v.id === value}
+                className="flex min-h-12 w-full items-center justify-between gap-2 px-3 py-2 text-left hover:bg-muted/60"
+                onClick={() => { onChange(v.id); setOpen(false); }}
+              >
+                <span className="min-w-0">
+                  <span className="block font-medium">{v.plate}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{label(v) || "—"}</span>
+                </span>
+                {v.id === value && <Check className="h-4 w-4 shrink-0 text-primary" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {selected && (
+        <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
+          Manter {selected.plate}
+        </Button>
+      )}
+    </div>
   );
 }
