@@ -2,7 +2,18 @@ import { useMemo, useRef, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Minus, Plus, Search, ShoppingCart, Trash2, UserRound } from "lucide-react";
+import {
+  AlertTriangle,
+  Minus,
+  Package,
+  PackageX,
+  Plus,
+  Search,
+  SearchX,
+  ShoppingCart,
+  Trash2,
+  UserRound,
+} from "lucide-react";
 import { RetailShell, StateBox } from "@/components/retail/RetailShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -234,70 +245,118 @@ function PdvPage() {
     if (session.isLoading) return <StateBox kind="loading" />;
     if (!session.data)
       return (
-        <div className="rounded-lg border border-dashed border-border p-8 text-center text-sm">
-          <p className="mb-3 text-muted-foreground">O caixa de {unit?.name} está fechado.</p>
+        <div className="rounded-xl border border-dashed border-border bg-surface p-10 text-center text-sm">
+          <p className="mb-4 text-base text-muted-foreground">O caixa de {unit?.name} está fechado.</p>
           <Button asChild>
             <Link to="/app/lojas/caixa">Abrir caixa</Link>
           </Button>
         </div>
       );
+    const inCart = (pid: string) => cart.find((l) => l.productId === pid)?.quantity ?? 0;
+    const missing = round2(Math.max(0, calc.total - calc.paid));
+    const blockReason = !priced.length
+      ? "Adicione pelo menos um produto."
+      : stockProblem
+        ? `Estoque insuficiente de ${stockProblem.p.name}.`
+        : discountTooHigh
+          ? "Desconto acima do limite. Peça a um gestor."
+          : !calc.ok
+            ? calc.problems[0]
+            : null;
+    const itemCount = priced.reduce((n, l) => n + l.quantity, 0);
     return (
-      <div className="grid gap-4 lg:grid-cols-[1fr_24rem]">
-        <section className="space-y-3">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              autoFocus
-              className="pl-8"
-              placeholder="Nome, SKU ou código de barras (Enter adiciona)"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && onSearchEnter()}
-            />
-          </div>
-          <div className="flex gap-1 overflow-x-auto pb-1">
-            <Button
-              size="sm"
-              variant={cat === "all" ? "default" : "outline"}
-              onClick={() => setCat("all")}
-            >
-              Todos
-            </Button>
-            {(cats.data ?? [])
-              .filter((c) => c.active)
-              .map((c) => (
-                <Button
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_25rem] xl:grid-cols-[minmax(0,1fr)_27rem]">
+        {/* ---------- Produtos ---------- */}
+        <section className="min-w-0 space-y-3">
+          <div className="sticky top-0 z-10 -mx-1 space-y-2 bg-background/95 px-1 pb-2 pt-1 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                autoFocus
+                className="h-12 rounded-xl bg-surface pl-11 text-base shadow-sm focus-visible:ring-2 focus-visible:ring-primary"
+                placeholder="Nome, SKU ou código de barras (Enter adiciona)"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && onSearchEnter()}
+                aria-label="Pesquisar produto"
+              />
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Categorias">
+              {[{ id: "all", name: "Todos" }, ...(cats.data ?? []).filter((c) => c.active)].map((c) => (
+                <button
                   key={c.id}
-                  size="sm"
-                  variant={cat === c.id ? "default" : "outline"}
+                  type="button"
+                  role="tab"
+                  aria-selected={cat === c.id}
                   onClick={() => setCat(c.id)}
+                  className={
+                    cat === c.id
+                      ? "h-9 shrink-0 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground"
+                      : "h-9 shrink-0 rounded-full border border-border bg-surface px-4 text-sm text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                  }
                 >
                   {c.name}
-                </Button>
+                </button>
               ))}
+            </div>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {shown.length} {shown.length === 1 ? "produto" : "produtos"}
+            </p>
           </div>
           {shown.length === 0 ? (
-            <StateBox kind="empty" text="Nenhum produto encontrado." />
+            <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
+              <SearchX className="mx-auto h-8 w-8 text-muted-foreground" />
+              <p className="mt-2 text-sm font-medium">Nenhum produto encontrado.</p>
+              {(q || cat !== "all") && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => {
+                    setQ("");
+                    setCat("all");
+                  }}
+                >
+                  Limpar pesquisa e categoria
+                </Button>
+              )}
+            </div>
           ) : (
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
               {shown.map((p) => {
                 const s = stock(p.id);
+                const n = inCart(p.id);
+                const allInCart = s > 0 && n >= s;
                 return (
                   <li key={p.id}>
                     <button
                       type="button"
                       disabled={s <= 0}
                       onClick={() => add(p.id)}
-                      className="flex h-full w-full flex-col items-start gap-1 rounded-lg border border-border bg-card p-3 text-left text-sm transition hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
+                      className="relative flex h-full min-h-28 w-full flex-col justify-between gap-2 rounded-xl border border-border bg-surface p-3 text-left shadow-sm transition hover:border-primary hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-70 disabled:shadow-none"
                     >
-                      <span className="line-clamp-2 font-medium">{p.name}</span>
-                      <span className="text-primary-ink">{money(Number(p.price))}</span>
-                      <span
-                        className={
-                          s <= 0 ? "text-xs text-destructive" : "text-xs text-muted-foreground"
-                        }
-                      >
-                        {s <= 0 ? "Sem estoque" : `${formatQty(s, locale)} ${p.unit}`}
+                      {n > 0 && (
+                        <span className="absolute right-2 top-2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground tabular-nums">
+                          ×{formatQty(n, locale)}
+                        </span>
+                      )}
+                      <span className="line-clamp-2 pr-8 text-sm font-medium leading-snug">{p.name}</span>
+                      <span className="space-y-1">
+                        <span className="block text-lg font-semibold leading-none tabular-nums">
+                          {money(Number(p.price))}
+                        </span>
+                        {s <= 0 ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-destructive/10 px-1.5 py-0.5 text-xs font-medium text-destructive">
+                            <PackageX className="h-3.5 w-3.5" /> Sem estoque
+                          </span>
+                        ) : allInCart ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-warning/20 px-1.5 py-0.5 text-xs font-medium text-warning-foreground">
+                            <AlertTriangle className="h-3.5 w-3.5" /> Tudo no carrinho
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                            <Package className="h-3.5 w-3.5" /> {formatQty(s, locale)} {p.unit}
+                          </span>
+                        )}
                       </span>
                     </button>
                   </li>
@@ -307,266 +366,301 @@ function PdvPage() {
           )}
         </section>
 
-        <aside className="space-y-3 rounded-lg border border-border bg-card p-3 lg:sticky lg:top-4 lg:self-start">
-          <h2 className="flex items-center gap-2 font-medium">
-            <ShoppingCart className="h-4 w-4" /> Carrinho
-          </h2>
-          {priced.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Toque num produto para adicionar.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {priced.map((l) => {
-                const over = l.quantity > stock(l.productId);
-                return (
-                  <li key={l.productId} className="py-2 text-sm">
-                    <div className="flex justify-between gap-2">
-                      <span className="min-w-0 truncate">{l.p.name}</span>
-                      <span className="font-medium">
-                        {money(round2(l.quantity * Number(l.p.price)))}
-                      </span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-1">
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        className="h-7 w-7"
-                        aria-label="Menos"
-                        onClick={() => add(l.productId, -1)}
-                      >
-                        <Minus className="h-3 w-3" />
-                      </Button>
-                      <Input
-                        className="h-7 w-16 text-center"
-                        inputMode="decimal"
-                        value={l.qtyText ?? String(l.quantity)}
-                        aria-label="Quantidade"
-                        onChange={(e) => {
-                          const raw = e.target.value;
-                          const n = parseNum(raw);
-                          setCart((c) =>
-                            c.map((x) =>
-                              x.productId === l.productId
-                                ? {
-                                    ...x,
-                                    qtyText: raw,
-                                    quantity:
-                                      Number.isFinite(n) && n > 0 ? round2(n) : x.quantity,
-                                  }
-                                : x,
-                            ),
-                          );
-                        }}
-                        onBlur={() =>
-                          setCart((c) =>
-                            c.map((x) =>
-                              x.productId === l.productId ? { ...x, qtyText: undefined } : x,
-                            ),
-                          )
-                        }
-                      />
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        className="h-7 w-7"
-                        aria-label="Mais"
-                        onClick={() => add(l.productId, 1)}
-                      >
-                        <Plus className="h-3 w-3" />
-                      </Button>
-                      <span className="ml-1 text-xs text-muted-foreground">
-                        × {money(Number(l.p.price))}
-                      </span>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="ml-auto h-7 w-7"
-                        aria-label="Remover"
-                        onClick={() => setCart((c) => c.filter((x) => x.productId !== l.productId))}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
-                    </div>
-                    {over && (
-                      <p className="text-xs text-destructive">
-                        Só há {formatQty(stock(l.productId), locale)} em estoque.
-                      </p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+        {/* ---------- Carrinho ---------- */}
+        <aside className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm lg:sticky lg:top-4 lg:h-[calc(100dvh-7rem)] lg:self-start">
+          <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <ShoppingCart className="h-5 w-5 text-primary-ink" /> Carrinho
+              {priced.length > 0 && (
+                <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary-ink tabular-nums">
+                  {formatQty(itemCount, locale)}
+                </span>
+              )}
+            </h2>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-9 text-muted-foreground"
+              disabled={!cart.length || finish.isPending}
+              onClick={reset}
+            >
+              Limpar
+            </Button>
+          </header>
 
-          <label className="block space-y-1 text-sm">
-            <span className="text-muted-foreground">
-              Desconto{" "}
-              {isManager ? "" : `(até ${unit?.max_discount_pct ?? 10}% = ${money(maxDiscount)})`}
-            </span>
-            <Input
-              inputMode="decimal"
-              placeholder="0,00"
-              value={discount}
-              onChange={(e) => setDiscount(e.target.value)}
-            />
-            {discountTooHigh && (
-              <span className="text-xs text-destructive">Acima do limite. Peça a um gestor.</span>
-            )}
-          </label>
-
-          <Collapsible>
-            <CollapsibleTrigger asChild>
-              <Button variant="ghost" size="sm" className="px-0">
-                <UserRound className="mr-1 h-4 w-4" /> Cliente (opcional)
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="grid gap-2 pt-1">
-              <Input
-                placeholder="Nome"
-                value={customer.name ?? ""}
-                onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
-              />
-              <Input
-                placeholder={country === "BR" ? "CPF/CNPJ" : "NIF"}
-                value={customer.tax_id ?? ""}
-                onChange={(e) => setCustomer({ ...customer, tax_id: e.target.value })}
-              />
-              <Input
-                placeholder="Telefone"
-                inputMode="tel"
-                value={customer.phone ?? ""}
-                onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
-              />
-              <Input
-                placeholder="E-mail"
-                type="email"
-                value={customer.email ?? ""}
-                onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
-              />
-            </CollapsibleContent>
-          </Collapsible>
-
-          <div className="space-y-2">
-            <span className="text-sm text-muted-foreground">Pagamento</span>
-            {pays.map((p, i) => (
-              <div key={p.key} className="flex gap-2">
-                <Select
-                  value={p.method}
-                  onValueChange={(v) =>
-                    setPays(
-                      pays.map((x, j) => (j === i ? { ...x, method: v as PaymentMethod } : x)),
-                    )
-                  }
-                >
-                  <SelectTrigger className="flex-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {methods.map((m) => (
-                      <SelectItem key={m} value={m}>
-                        {PAYMENT_LABEL[m]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Input
-                  className="w-28"
-                  inputMode="decimal"
-                  placeholder="Valor"
-                  value={p.amount}
-                  onChange={(e) =>
-                    setPays(pays.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))
-                  }
-                />
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label="Remover pagamento"
-                  disabled={pays.length === 1}
-                  onClick={() => setPays(pays.filter((_, j) => j !== i))}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-3">
+            {priced.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-center text-sm text-muted-foreground">
+                <ShoppingCart className="mb-2 h-8 w-8 opacity-50" />
+                Toque num produto para adicionar.
               </div>
-            ))}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={calc.total <= calc.paid}
-                onClick={() => {
-                  const rest = round2(calc.total - calc.paid);
-                  const last = pays[pays.length - 1];
-                  if (last && !last.amount)
-                    setPays(
-                      pays.map((x, j) =>
-                        j === pays.length - 1 ? { ...x, amount: rest.toFixed(2) } : x,
-                      ),
-                    );
-                  else
-                    setPays([
-                      ...pays,
-                      { key: crypto.randomUUID(), method: "dinheiro", amount: rest.toFixed(2) },
-                    ]);
-                }}
-              >
-                Valor em falta
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setPays([
-                    ...pays,
-                    { key: crypto.randomUUID(), method: methods[1] ?? "dinheiro", amount: "" },
-                  ])
-                }
-              >
-                <Plus className="mr-1 h-3 w-3" /> Dividir pagamento
-              </Button>
+            ) : (
+              <ul className="divide-y divide-border">
+                {priced.map((l) => {
+                  const over = l.quantity > stock(l.productId);
+                  return (
+                    <li key={l.productId} className="py-2.5 text-sm">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="min-w-0 font-medium leading-snug">{l.p.name}</span>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="-mr-2 -mt-1 h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive"
+                          aria-label="Remover"
+                          onClick={() => setCart((c) => c.filter((x) => x.productId !== l.productId))}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-9 w-9"
+                          aria-label="Menos"
+                          onClick={() => add(l.productId, -1)}
+                        >
+                          <Minus className="h-4 w-4" />
+                        </Button>
+                        <Input
+                          className="h-9 w-16 text-center tabular-nums"
+                          inputMode="decimal"
+                          value={l.qtyText ?? String(l.quantity)}
+                          aria-label="Quantidade"
+                          onChange={(e) => {
+                            const raw = e.target.value;
+                            const n = parseNum(raw);
+                            setCart((c) =>
+                              c.map((x) =>
+                                x.productId === l.productId
+                                  ? {
+                                      ...x,
+                                      qtyText: raw,
+                                      quantity:
+                                        Number.isFinite(n) && n > 0 ? round2(n) : x.quantity,
+                                    }
+                                  : x,
+                              ),
+                            );
+                          }}
+                          onBlur={() =>
+                            setCart((c) =>
+                              c.map((x) =>
+                                x.productId === l.productId ? { ...x, qtyText: undefined } : x,
+                              ),
+                            )
+                          }
+                        />
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          className="h-9 w-9"
+                          aria-label="Mais"
+                          onClick={() => add(l.productId, 1)}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                        <span className="ml-1 text-xs text-muted-foreground tabular-nums">
+                          × {money(Number(l.p.price))}
+                        </span>
+                        <span className="ml-auto font-semibold tabular-nums">
+                          {money(round2(l.quantity * Number(l.p.price)))}
+                        </span>
+                      </div>
+                      {over && (
+                        <p className="mt-1 flex items-center gap-1 text-xs text-destructive">
+                          <AlertTriangle className="h-3.5 w-3.5" /> Só há {formatQty(stock(l.productId), locale)} em
+                          estoque.
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+
+            <div className="space-y-3 border-t border-border pt-3">
+              <label className="block space-y-1 text-sm">
+                <span className="text-muted-foreground">
+                  Desconto{" "}
+                  {isManager ? "" : `(até ${unit?.max_discount_pct ?? 10}% = ${money(maxDiscount)})`}
+                </span>
+                <Input
+                  className="h-10 tabular-nums"
+                  inputMode="decimal"
+                  placeholder="0,00"
+                  value={discount}
+                  onChange={(e) => setDiscount(e.target.value)}
+                />
+                {discountTooHigh && (
+                  <span className="text-xs text-destructive">Acima do limite. Peça a um gestor.</span>
+                )}
+              </label>
+
+              <Collapsible>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="sm" className="h-9 px-0 text-muted-foreground">
+                    <UserRound className="mr-1 h-4 w-4" /> Cliente (opcional)
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="grid gap-2 pt-1">
+                  <Input
+                    placeholder="Nome"
+                    value={customer.name ?? ""}
+                    onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
+                  />
+                  <Input
+                    placeholder={country === "BR" ? "CPF/CNPJ" : "NIF"}
+                    value={customer.tax_id ?? ""}
+                    onChange={(e) => setCustomer({ ...customer, tax_id: e.target.value })}
+                  />
+                  <Input
+                    placeholder="Telefone"
+                    inputMode="tel"
+                    value={customer.phone ?? ""}
+                    onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
+                  />
+                  <Input
+                    placeholder="E-mail"
+                    type="email"
+                    value={customer.email ?? ""}
+                    onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
+                  />
+                </CollapsibleContent>
+              </Collapsible>
+
+              <div className="space-y-2">
+                <span className="text-sm font-medium">Pagamento</span>
+                {pays.map((p, i) => (
+                  <div key={p.key} className="flex gap-2">
+                    <Select
+                      value={p.method}
+                      onValueChange={(v) =>
+                        setPays(
+                          pays.map((x, j) => (j === i ? { ...x, method: v as PaymentMethod } : x)),
+                        )
+                      }
+                    >
+                      <SelectTrigger className="h-10 flex-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {methods.map((m) => (
+                          <SelectItem key={m} value={m}>
+                            {PAYMENT_LABEL[m]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      className="h-10 w-28 text-right tabular-nums"
+                      inputMode="decimal"
+                      placeholder="Valor"
+                      value={p.amount}
+                      onChange={(e) =>
+                        setPays(pays.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))
+                      }
+                    />
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-10 w-10"
+                      aria-label="Remover pagamento"
+                      disabled={pays.length === 1}
+                      onClick={() => setPays(pays.filter((_, j) => j !== i))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-9"
+                    disabled={calc.total <= calc.paid}
+                    onClick={() => {
+                      const rest = round2(calc.total - calc.paid);
+                      const last = pays[pays.length - 1];
+                      if (last && !last.amount)
+                        setPays(
+                          pays.map((x, j) =>
+                            j === pays.length - 1 ? { ...x, amount: rest.toFixed(2) } : x,
+                          ),
+                        );
+                      else
+                        setPays([
+                          ...pays,
+                          { key: crypto.randomUUID(), method: "dinheiro", amount: rest.toFixed(2) },
+                        ]);
+                    }}
+                  >
+                    Valor em falta
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-9"
+                    onClick={() =>
+                      setPays([
+                        ...pays,
+                        { key: crypto.randomUUID(), method: methods[1] ?? "dinheiro", amount: "" },
+                      ])
+                    }
+                  >
+                    <Plus className="mr-1 h-3 w-3" /> Dividir pagamento
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
 
-          <dl className="space-y-1 border-t border-border pt-2 text-sm">
-            <div className="flex justify-between">
-              <dt>Subtotal</dt>
-              <dd>{money(calc.subtotal)}</dd>
-            </div>
-            {calc.discount > 0 && (
-              <div className="flex justify-between">
-                <dt>Desconto</dt>
-                <dd>− {money(calc.discount)}</dd>
+          {/* Rodapé fixo: total e finalizar sempre à vista */}
+          <footer className="space-y-2 border-t border-border bg-surface-muted px-4 py-3">
+            <dl className="space-y-0.5 text-sm tabular-nums">
+              <div className="flex justify-between text-muted-foreground">
+                <dt>Subtotal</dt>
+                <dd>{money(calc.subtotal)}</dd>
               </div>
-            )}
-            <div className="flex justify-between text-base font-semibold">
-              <dt>Total</dt>
-              <dd>{money(calc.total)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt>Pago</dt>
-              <dd>{money(calc.paid)}</dd>
-            </div>
-            {calc.change > 0 && (
-              <div className="flex justify-between font-medium text-primary-ink">
-                <dt>Troco</dt>
-                <dd>{money(calc.change)}</dd>
+              {calc.discount > 0 && (
+                <div className="flex justify-between text-muted-foreground">
+                  <dt>Desconto</dt>
+                  <dd>− {money(calc.discount)}</dd>
+                </div>
+              )}
+              <div className="flex justify-between text-muted-foreground">
+                <dt>Pago</dt>
+                <dd>{money(calc.paid)}</dd>
               </div>
-            )}
-          </dl>
-          {priced.length > 0 && !calc.ok && (
-            <p className="text-xs text-destructive">{calc.problems[0]}</p>
-          )}
-          <div className="flex gap-2">
-            <Button variant="outline" disabled={!cart.length || finish.isPending} onClick={reset}>
-              Limpar
-            </Button>
+              <div className="flex items-baseline justify-between pt-1">
+                <dt className="text-base font-semibold">Total</dt>
+                <dd className="text-3xl font-bold tracking-tight">{money(calc.total)}</dd>
+              </div>
+            </dl>
+            {calc.change > 0 ? (
+              <div className="flex items-center justify-between rounded-lg bg-primary/20 px-3 py-2 text-primary-ink">
+                <span className="text-sm font-semibold">Troco</span>
+                <span className="text-xl font-bold tabular-nums">{money(calc.change)}</span>
+              </div>
+            ) : priced.length > 0 && missing > 0 ? (
+              <div className="flex items-center justify-between rounded-lg bg-warning/20 px-3 py-2 text-warning-foreground">
+                <span className="text-sm font-semibold">Em falta</span>
+                <span className="text-xl font-bold tabular-nums">{money(missing)}</span>
+              </div>
+            ) : null}
             <Button
-              className="flex-1"
+              className="h-[52px] w-full text-base font-semibold"
               disabled={!calc.ok || discountTooHigh || !!stockProblem || finish.isPending}
               onClick={() => finish.mutate()}
             >
               {finish.isPending ? "A registar…" : `Finalizar ${money(calc.total)}`}
             </Button>
-          </div>
+            {blockReason && priced.length > 0 && (
+              <p className="flex items-center gap-1 text-xs text-destructive" role="status">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {blockReason}
+              </p>
+            )}
+          </footer>
         </aside>
       </div>
     );
@@ -610,13 +704,15 @@ function PdvPage() {
             <DialogHeader>
               <DialogTitle>Venda {done.code} registada</DialogTitle>
             </DialogHeader>
-            <div className="space-y-1 text-sm">
-              <p>
-                Total: <strong>{money(done.total)}</strong>
+            <div className="space-y-2 text-sm tabular-nums">
+              <p className="flex items-baseline justify-between">
+                <span className="text-muted-foreground">Total</span>
+                <strong className="text-xl">{money(done.total)}</strong>
               </p>
               {done.change > 0 && (
-                <p className="text-lg">
-                  Troco: <strong>{money(done.change)}</strong>
+                <p className="flex items-baseline justify-between rounded-lg bg-primary/20 px-3 py-2 text-primary-ink">
+                  <span className="font-semibold">Troco</span>
+                  <strong className="text-2xl">{money(done.change)}</strong>
                 </p>
               )}
             </div>
