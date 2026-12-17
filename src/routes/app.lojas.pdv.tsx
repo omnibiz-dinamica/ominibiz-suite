@@ -1,9 +1,10 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  ChevronUp,
   Minus,
   Package,
   PackageX,
@@ -32,6 +33,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useAuth } from "@/lib/auth";
 import { normalizeSearch } from "@/lib/messages/format";
@@ -93,6 +95,20 @@ const saveUnit = (id: string) => {
   }
 };
 
+/** Desktop = ecrã largo (lg, 1024px): carrinho ao lado; abaixo disso, painel inferior. */
+const DESKTOP_QUERY = "(min-width: 1024px)";
+function useIsDesktop() {
+  return useSyncExternalStore(
+    (cb) => {
+      const mq = window.matchMedia(DESKTOP_QUERY);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => window.matchMedia(DESKTOP_QUERY).matches,
+    () => true,
+  );
+}
+
 type CartLine = { productId: string; quantity: number; qtyText?: string };
 type PayLine = { key: string; method: PaymentMethod; amount: string };
 const parseNum = (v: string) => Number(v.replace(",", "."));
@@ -114,6 +130,8 @@ function PdvPage() {
   const isManager = !!effectiveRole && (RETAIL_ROLES as readonly string[]).includes(effectiveRole);
   const methods = paymentMethodsFor(country);
 
+  const isDesktop = useIsDesktop();
+  const [cartOpen, setCartOpen] = useState(false);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string>("all");
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -220,6 +238,7 @@ function PdvPage() {
         saleId: r.sale_id,
       });
       reset();
+      setCartOpen(false);
     },
     onError: (e) => toast.error(retailErrorMessage(e)),
   });
@@ -264,110 +283,8 @@ function PdvPage() {
             ? calc.problems[0]
             : null;
     const itemCount = priced.reduce((n, l) => n + l.quantity, 0);
-    return (
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_25rem] xl:grid-cols-[minmax(0,1fr)_27rem]">
-        {/* ---------- Produtos ---------- */}
-        <section className="min-w-0 space-y-3">
-          <div className="sticky top-0 z-10 -mx-1 space-y-2 bg-background/95 px-1 pb-2 pt-1 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                autoFocus
-                className="h-12 rounded-xl bg-surface pl-11 text-base shadow-sm focus-visible:ring-2 focus-visible:ring-primary"
-                placeholder="Nome, SKU ou código de barras (Enter adiciona)"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && onSearchEnter()}
-                aria-label="Pesquisar produto"
-              />
-            </div>
-            <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Categorias">
-              {[{ id: "all", name: "Todos" }, ...(cats.data ?? []).filter((c) => c.active)].map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={cat === c.id}
-                  onClick={() => setCat(c.id)}
-                  className={
-                    cat === c.id
-                      ? "h-9 shrink-0 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground"
-                      : "h-9 shrink-0 rounded-full border border-border bg-surface px-4 text-sm text-muted-foreground hover:border-primary/50 hover:text-foreground"
-                  }
-                >
-                  {c.name}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {shown.length} {shown.length === 1 ? "produto" : "produtos"}
-            </p>
-          </div>
-          {shown.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
-              <SearchX className="mx-auto h-8 w-8 text-muted-foreground" />
-              <p className="mt-2 text-sm font-medium">Nenhum produto encontrado.</p>
-              {(q || cat !== "all") && (
-                <Button
-                  variant="link"
-                  size="sm"
-                  onClick={() => {
-                    setQ("");
-                    setCat("all");
-                  }}
-                >
-                  Limpar pesquisa e categoria
-                </Button>
-              )}
-            </div>
-          ) : (
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-              {shown.map((p) => {
-                const s = stock(p.id);
-                const n = inCart(p.id);
-                const allInCart = s > 0 && n >= s;
-                return (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      disabled={s <= 0}
-                      onClick={() => add(p.id)}
-                      className="relative flex h-full min-h-28 w-full flex-col justify-between gap-2 rounded-xl border border-border bg-surface p-3 text-left shadow-sm transition hover:border-primary hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-70 disabled:shadow-none"
-                    >
-                      {n > 0 && (
-                        <span className="absolute right-2 top-2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground tabular-nums">
-                          ×{formatQty(n, locale)}
-                        </span>
-                      )}
-                      <span className="line-clamp-2 pr-8 text-sm font-medium leading-snug">{p.name}</span>
-                      <span className="space-y-1">
-                        <span className="block text-lg font-semibold leading-none tabular-nums">
-                          {money(Number(p.price))}
-                        </span>
-                        {s <= 0 ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-destructive/10 px-1.5 py-0.5 text-xs font-medium text-destructive">
-                            <PackageX className="h-3.5 w-3.5" /> Sem estoque
-                          </span>
-                        ) : allInCart ? (
-                          <span className="inline-flex items-center gap-1 rounded-md bg-warning/20 px-1.5 py-0.5 text-xs font-medium text-warning-foreground">
-                            <AlertTriangle className="h-3.5 w-3.5" /> Tudo no carrinho
-                          </span>
-                        ) : (
-                          <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-                            <Package className="h-3.5 w-3.5" /> {formatQty(s, locale)} {p.unit}
-                          </span>
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        {/* ---------- Carrinho ---------- */}
-        <aside className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm lg:sticky lg:top-4 lg:h-[calc(100dvh-7rem)] lg:self-start">
+    const cartInner = (
+      <>
           <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <h2 className="flex items-center gap-2 font-semibold">
               <ShoppingCart className="h-5 w-5 text-primary-ink" /> Carrinho
@@ -661,7 +578,143 @@ function PdvPage() {
               </p>
             )}
           </footer>
-        </aside>
+      </>
+    );
+    return (
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_25rem] xl:grid-cols-[minmax(0,1fr)_27rem]">
+        {/* ---------- Produtos ---------- */}
+        <section className="min-w-0 space-y-3 pb-24 lg:pb-0">
+          <div className="sticky top-0 z-10 -mx-1 space-y-2 bg-background/95 px-1 pb-2 pt-1 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                autoFocus
+                className="h-12 rounded-xl bg-surface pl-11 text-base shadow-sm focus-visible:ring-2 focus-visible:ring-primary"
+                placeholder="Nome, SKU ou código de barras (Enter adiciona)"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && onSearchEnter()}
+                aria-label="Pesquisar produto"
+              />
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Categorias">
+              {[{ id: "all", name: "Todos" }, ...(cats.data ?? []).filter((c) => c.active)].map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={cat === c.id}
+                  onClick={() => setCat(c.id)}
+                  className={
+                    cat === c.id
+                      ? "h-9 shrink-0 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground"
+                      : "h-9 shrink-0 rounded-full border border-border bg-surface px-4 text-sm text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                  }
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {shown.length} {shown.length === 1 ? "produto" : "produtos"}
+            </p>
+          </div>
+          {shown.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
+              <SearchX className="mx-auto h-8 w-8 text-muted-foreground" />
+              <p className="mt-2 text-sm font-medium">Nenhum produto encontrado.</p>
+              {(q || cat !== "all") && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() => {
+                    setQ("");
+                    setCat("all");
+                  }}
+                >
+                  Limpar pesquisa e categoria
+                </Button>
+              )}
+            </div>
+          ) : (
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+              {shown.map((p) => {
+                const s = stock(p.id);
+                const n = inCart(p.id);
+                const allInCart = s > 0 && n >= s;
+                return (
+                  <li key={p.id}>
+                    <button
+                      type="button"
+                      disabled={s <= 0}
+                      onClick={() => add(p.id)}
+                      className="relative flex h-full min-h-28 w-full flex-col justify-between gap-2 rounded-xl border border-border bg-surface p-3 text-left shadow-sm transition hover:border-primary hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-70 disabled:shadow-none"
+                    >
+                      {n > 0 && (
+                        <span className="absolute right-2 top-2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground tabular-nums">
+                          ×{formatQty(n, locale)}
+                        </span>
+                      )}
+                      <span className="line-clamp-2 pr-8 text-sm font-medium leading-snug">{p.name}</span>
+                      <span className="space-y-1">
+                        <span className="block text-lg font-semibold leading-none tabular-nums">
+                          {money(Number(p.price))}
+                        </span>
+                        {s <= 0 ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-destructive/10 px-1.5 py-0.5 text-xs font-medium text-destructive">
+                            <PackageX className="h-3.5 w-3.5" /> Sem estoque
+                          </span>
+                        ) : allInCart ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-warning/20 px-1.5 py-0.5 text-xs font-medium text-warning-foreground">
+                            <AlertTriangle className="h-3.5 w-3.5" /> Tudo no carrinho
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                            <Package className="h-3.5 w-3.5" /> {formatQty(s, locale)} {p.unit}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {/* ---------- Carrinho ---------- */}
+        {isDesktop ? (
+          <aside className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm lg:sticky lg:top-4 lg:h-[calc(100dvh-7rem)] lg:self-start">
+            {cartInner}
+          </aside>
+        ) : (
+          <>
+            {/* Telemóvel/tablet (etapa 3): barra fixa com quantidade e total; o carrinho abre num painel inferior. */}
+            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-4px_16px_rgba(24,34,15,0.08)] backdrop-blur">
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                className="flex h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-primary px-4 text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-dark"
+                aria-label="Abrir carrinho"
+                data-testid="pdv-cart-bar"
+              >
+                <span className="flex items-center gap-2 text-sm font-semibold">
+                  <ShoppingCart className="h-5 w-5" />
+                  {priced.length === 0 ? "Carrinho vazio" : `${formatQty(itemCount, locale)} ${itemCount === 1 ? "item" : "itens"}`}
+                </span>
+                <span className="flex items-center gap-1 text-lg font-bold tabular-nums">
+                  {money(calc.total)} <ChevronUp className="h-5 w-5" />
+                </span>
+              </button>
+            </div>
+            <Drawer open={cartOpen} onOpenChange={setCartOpen}>
+              <DrawerContent className="flex h-[92dvh] max-h-[92dvh] flex-col p-0">
+                <DrawerTitle className="sr-only">Carrinho</DrawerTitle>
+                <div className="flex min-h-0 flex-1 flex-col">{cartInner}</div>
+              </DrawerContent>
+            </Drawer>
+          </>
+        )}
       </div>
     );
   })();

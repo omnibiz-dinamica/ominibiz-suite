@@ -35,3 +35,17 @@ describe("PDV — layout etapa 2 (17/12/2026), só visual", () => {
     expect(pdv).toContain("disabled={s <= 0}");
   });
 });
+
+describe("PDV — telemóvel/tablet etapa 3 (17/12/2026), só visual", () => {
+  test("abaixo de 1024px: barra fixa com quantidade e total que abre o carrinho num painel inferior", () => {
+    expect(pdv).toContain('const DESKTOP_QUERY = "(min-width: 1024px)";');
+    expect(pdv).toContain('data-testid="pdv-cart-bar"');
+    expect(pdv).toContain("<Drawer open={cartOpen} onOpenChange={setCartOpen}>");
+    expect(pdv).toContain("{money(calc.total)} <ChevronUp");
+    expect(pdv).toContain("pb-[max(0.75rem,env(safe-area-inset-bottom))]");
+  });
+  test("o mesmo carrinho no desktop e no painel; produtos não ficam tapados pela barra", () => {
+    expect(pdv.match(/\{cartInner\}/g)?.length).toBe(2);
+    expect(pdv).toContain('<section className="min-w-0 space-y-3 pb-24 lg:pb-0">');
+  });
+});
