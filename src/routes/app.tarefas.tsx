@@ -1286,7 +1286,7 @@ function TasksPage() {
           <span className="text-muted-foreground">A tarefa aberta pela notificação está destacada na tela.</span>
           <button
             type="button"
-            className="font-medium text-primary underline underline-offset-2"
+            className="font-medium text-primary-ink underline underline-offset-2"
             onClick={() =>
               void navigate({ search: (prev: TasksSearch) => ({ ...prev, task: undefined }), replace: true })
             }
@@ -1549,7 +1549,7 @@ function TasksPage() {
               {moveConflict.pushPlan.moves.map((m) => (
                 <p key={m.id}>
                   {m.label}: {formatWallTime(m.fromStart)}–{formatWallTime(m.fromEnd)} →{" "}
-                  <span className="font-semibold text-primary">
+                  <span className="font-semibold text-primary-ink">
                     {formatWallTime(m.toStart)}–{formatWallTime(m.toEnd)}
                   </span>
                 </p>

@@ -169,9 +169,9 @@ function DocumentStep({
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           {sign ? (
-            <FileSignature className="h-5 w-5 text-primary" />
+            <FileSignature className="h-5 w-5 text-primary-ink" />
           ) : (
-            <CheckCircle2 className="h-5 w-5 text-primary" />
+            <CheckCircle2 className="h-5 w-5 text-primary-ink" />
           )}
           {sign ? tr("Documento para assinar") : tr("Documento para ler")}
           {total > 1 && (
@@ -615,7 +615,7 @@ function SignStep({
             ) : null}
             <button
               type="button"
-              className="text-xs text-primary underline"
+              className="text-xs text-primary-ink underline"
               onClick={() => setDraw(true)}
             >
               {tr("Desenhar outra")}
@@ -683,7 +683,7 @@ function SignStep({
             ) : null}
             <button
               type="button"
-              className="text-xs text-primary underline"
+              className="text-xs text-primary-ink underline"
               onClick={() => setDrawVisto(true)}
             >
               {tr("Desenhar outro")}

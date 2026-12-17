@@ -184,7 +184,7 @@ export function EmployeeEditor({
       }}
     >
       {fileDragOver && (
-        <div className="pointer-events-none absolute inset-0 z-50 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-primary/10 text-sm font-medium text-primary">
+        <div className="pointer-events-none absolute inset-0 z-50 grid place-items-center rounded-lg border-2 border-dashed border-primary bg-primary/10 text-sm font-medium text-primary-ink">
           Largue para anexar ao funcionário (contratos, documentos, recibos)
         </div>
       )}

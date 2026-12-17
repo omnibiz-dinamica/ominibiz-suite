@@ -48,7 +48,7 @@ export function ContractTimeline({ contractId }: { contractId: string }) {
         const Icon = EVENT_ICON[e.event_type] ?? Circle;
         return (
           <li key={e.id} className="flex items-start gap-3">
-            <div className="mt-0.5 grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-primary">
+            <div className="mt-0.5 grid h-7 w-7 place-items-center rounded-full bg-primary/10 text-primary-ink">
               <Icon className="h-3.5 w-3.5" />
             </div>
             <div className="flex-1 text-sm">

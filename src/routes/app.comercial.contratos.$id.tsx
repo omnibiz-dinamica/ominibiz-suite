@@ -175,7 +175,7 @@ function ContractDetail() {
         )}
         <div className="mt-4 flex flex-wrap gap-1.5">
           {data.svc.map((s) => (
-            <span key={s.service} className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs text-primary">
+            <span key={s.service} className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs text-primary-ink">
               {SERVICE_LABELS[s.service]}
             </span>
           ))}

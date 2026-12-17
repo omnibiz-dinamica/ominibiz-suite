@@ -236,7 +236,7 @@ export function DeleteRecurrenceDialog({
                     active ? "border-primary bg-primary/5" : "border-border bg-card/60 hover:bg-muted/50",
                   )}
                 >
-                  <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", active ? "text-primary" : "text-muted-foreground")} />
+                  <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", active ? "text-primary-ink" : "text-muted-foreground")} />
                   <div className="min-w-0">
                     <div className="text-sm font-medium">{opt.title}</div>
                     <div className="mt-0.5 text-xs text-muted-foreground">{opt.description}</div>

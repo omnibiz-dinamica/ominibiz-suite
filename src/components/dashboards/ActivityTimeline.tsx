@@ -234,7 +234,7 @@ export function ActivityTimeline({ companyId }: { companyId: string }) {
     <div className="rounded-2xl border border-border bg-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-          <Activity className="h-4 w-4 text-primary" /> {tr("Atividade recente")}
+          <Activity className="h-4 w-4 text-primary-ink" /> {tr("Atividade recente")}
         </h2>
         <div className="inline-flex rounded-lg border border-border p-0.5" role="tablist">
           {(["gestao", "execucao"] as const).map((t) => (
@@ -269,13 +269,13 @@ export function ActivityTimeline({ companyId }: { companyId: string }) {
 
       {busy.length > 0 && (
         <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 p-3">
-          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-primary">
+          <div className="mb-2 text-xs font-medium uppercase tracking-wide text-primary-ink">
             {tr("Em atendimento agora")}
           </div>
           <ul className="space-y-1">
             {busy.map((b) => (
               <li key={`${b.entity_type}:${b.entity_id}`} className="flex items-center gap-2 text-sm">
-                <UserCheck className="h-3.5 w-3.5 shrink-0 text-primary" />
+                <UserCheck className="h-3.5 w-3.5 shrink-0 text-primary-ink" />
                 <span className="min-w-0 truncate">
                   <span className="font-medium">{b.holder_name}</span> · {b.label}
                 </span>

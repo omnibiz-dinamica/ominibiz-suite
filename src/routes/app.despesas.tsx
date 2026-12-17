@@ -775,7 +775,7 @@ function DespesasPage() {
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary">
+        <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary-ink">
           <CreditCard className="h-5 w-5" />
         </div>
         <div>
@@ -1179,7 +1179,7 @@ function DespesasPage() {
                   {r.payroll_year && r.payroll_month ? (
                     <span
                       data-testid="expense-payroll-month"
-                      className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary"
+                      className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary-ink"
                       title={tr("Incluída no Resumo para pagamento deste mês")}
                     >
                       {tr("Pagamento")} {String(r.payroll_month).padStart(2, "0")}/{r.payroll_year}

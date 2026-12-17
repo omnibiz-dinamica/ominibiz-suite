@@ -282,7 +282,7 @@ function SupportListPage() {
                       {TICKET_PRIORITY_LABEL[t.priority]}
                     </span>
                     <span className="text-muted-foreground">{TICKET_TYPE_LABEL[t.type]}</span>
-                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary">
+                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary-ink">
                       {(DESTINATION_EMOJI[t.destination_code ?? ""] ?? "→") + " "}
                       {destinationLabel(t.destination_code, destinations)}
                     </span>

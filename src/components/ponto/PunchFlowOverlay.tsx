@@ -46,9 +46,9 @@ export function PunchFlowOverlay({
         >
           <span className="inline-flex items-center gap-2">
             {state.phase === "capturing_gps" ? (
-              <MapPin className="h-4 w-4 animate-pulse text-primary" />
+              <MapPin className="h-4 w-4 animate-pulse text-primary-ink" />
             ) : (
-              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+              <Loader2 className="h-4 w-4 animate-spin text-primary-ink" />
             )}
             {PHASE_LABEL[state.phase] ? tr(PHASE_LABEL[state.phase]) : ""}
           </span>

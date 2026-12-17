@@ -341,7 +341,7 @@ function AdminPage() {
             <li key={c.id} className="space-y-4 py-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <div className="grid h-9 w-9 place-items-center rounded-lg bg-primary/10 text-primary-ink">
                     <Building2 className="h-4 w-4" />
                   </div>
                   <div>
@@ -715,7 +715,7 @@ function BillingControls({ company }: { company: AdminCompany }) {
                     </span>
                   )}
                   {item.addonMonthly > 0 && (
-                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">
+                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary-ink">
                       +{formatBillingAmount(item.addonMonthly, currency)}/mês
                     </span>
                   )}

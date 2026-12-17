@@ -141,7 +141,7 @@ export function RelatedTicketsPanel({
             <Link
               to="/app/suporte/$id"
               params={{ id: l.ticket.id }}
-              className="font-mono text-xs font-semibold text-primary hover:underline"
+              className="font-mono text-xs font-semibold text-primary-ink hover:underline"
             >
               {l.ticket.ticket_number}
             </Link>

@@ -708,7 +708,7 @@ function ClientsPage() {
                             clientTeamType(a) === "recurso"
                               ? "bg-warning/15 text-warning-foreground"
                               : a.is_primary
-                                ? "bg-primary/15 text-primary"
+                                ? "bg-primary/15 text-primary-ink"
                                 : "bg-muted text-muted-foreground"
                           }`}
                         >
@@ -2070,7 +2070,7 @@ function ClientForm({
               <Link
                 to="/app/relatorios-entrega"
                 search={{ cliente: initial.id }}
-                className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm text-primary-ink underline-offset-4 hover:underline"
               >
                 <Camera className="h-4 w-4" /> Ver fotos e relatórios de entrega deste cliente
               </Link>

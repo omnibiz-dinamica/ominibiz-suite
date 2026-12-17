@@ -147,7 +147,7 @@ export function GroupedTaskList({
             <AccordionItem key={key} value={key} className="border-b-0">
               <AccordionTrigger className="px-5 hover:no-underline">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary-ink">
                     {groupBy === "client" ? <Building2 className="h-4 w-4" /> : <Users className="h-4 w-4" />}
                   </span>
                   <span className="font-display text-base font-semibold">{name}</span>
@@ -184,7 +184,7 @@ export function TaskRefusalHistory({
 
   return (
     <details className={compact ? "text-[11px]" : "mt-2 text-xs"}>
-      <summary className="cursor-pointer font-medium text-primary underline-offset-2 hover:underline">
+      <summary className="cursor-pointer font-medium text-primary-ink underline-offset-2 hover:underline">
         {tr("Histórico de recusas (")}{records.length})
       </summary>
       <div className="mt-2 space-y-2 border-l-2 border-destructive/25 pl-3">
@@ -322,7 +322,7 @@ export function TaskRowItem({
               {isManager && (
                 <button
                   type="button"
-                  className="mt-1 font-medium text-primary underline underline-offset-2"
+                  className="mt-1 font-medium text-primary-ink underline underline-offset-2"
                   onClick={() => onReassign(t)}
                 >
                   {tr("Reatribuir tarefa")}

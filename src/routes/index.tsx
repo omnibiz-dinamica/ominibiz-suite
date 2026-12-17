@@ -78,7 +78,7 @@ function Landing() {
         <div className="mt-24 grid gap-4 md:grid-cols-3">
           {features.map((f) => (
             <div key={f.title} className="rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary/40">
-              <div className="mb-4 grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary">
+              <div className="mb-4 grid h-10 w-10 place-items-center rounded-lg bg-primary/10 text-primary-ink">
                 <f.icon className="h-5 w-5" />
               </div>
               <h3 className="font-display text-lg font-semibold">{t(f.title)}</h3>

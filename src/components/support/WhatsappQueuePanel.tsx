@@ -21,7 +21,7 @@ type QueueRow = {
 
 const STATUS_TONE: Record<string, string> = {
   pending: "bg-muted text-muted-foreground",
-  sending: "bg-primary/10 text-primary",
+  sending: "bg-primary/10 text-primary-ink",
   sent: "bg-emerald-500/10 text-emerald-600",
   failed: "bg-destructive/10 text-destructive",
   skipped: "bg-amber-500/10 text-amber-600",

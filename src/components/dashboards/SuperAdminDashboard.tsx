@@ -69,7 +69,7 @@ export function SuperAdminDashboard() {
           <div key={c.label} className="rounded-2xl border border-border bg-card p-5">
             <div className="flex items-center justify-between">
               <span className="text-sm text-muted-foreground">{c.label}</span>
-              <c.icon className="h-4 w-4 text-primary" />
+              <c.icon className="h-4 w-4 text-primary-ink" />
             </div>
             <div className="mt-3 font-display text-3xl font-semibold">{c.value}</div>
             <div className="mt-1 text-xs text-muted-foreground">{c.sub}</div>

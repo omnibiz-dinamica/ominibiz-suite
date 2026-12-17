@@ -174,7 +174,7 @@ function CardsPage() {
     <div className="space-y-6">
       <header className="flex items-center gap-3">
         <Link to="/app/frota"><Button variant="ghost" size="icon"><ArrowLeft className="h-4 w-4" /></Button></Link>
-        <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary">
+        <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary-ink">
           <CreditCard className="h-5 w-5" />
         </div>
         <div>

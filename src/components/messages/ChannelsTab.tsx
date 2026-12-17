@@ -31,7 +31,7 @@ export function ChannelsTab() {
         >
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary">
+              <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary-ink">
                 <c.icon className="h-5 w-5" />
               </div>
               <p className="font-medium">{c.name}</p>

@@ -551,7 +551,7 @@ export function EditRecurrenceDialog({
                     {plan.moves.map((m) => (
                       <p key={m.id}>
                         <span className="font-medium">{m.label}</span>: {formatWallTime(m.fromStart)}–{formatWallTime(m.fromEnd)} →{" "}
-                        <span className="font-semibold text-primary">
+                        <span className="font-semibold text-primary-ink">
                           {formatWallTime(m.toStart)}–{formatWallTime(m.toEnd)}
                         </span>
                       </p>

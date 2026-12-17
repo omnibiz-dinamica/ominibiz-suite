@@ -336,7 +336,7 @@ export function NewTicketDialog({
                         }
                       >
                         <span className="flex items-center gap-2 text-sm font-medium">
-                          <Icon className="h-4 w-4 text-primary" />
+                          <Icon className="h-4 w-4 text-primary-ink" />
                           {d.label}
                         </span>
                         <span className="text-xs leading-snug text-muted-foreground">{d.description}</span>
@@ -423,7 +423,7 @@ export function NewTicketDialog({
               multiple
               accept={Array.from(ALLOWED_ATTACHMENT_MIME).join(",")}
               onChange={(e) => onFileChange(e.target.files)}
-              className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:text-primary hover:file:bg-primary/20"
+              className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:text-primary-ink hover:file:bg-primary/20"
             />
             {files.length > 0 && (
               <ul className="space-y-1">

@@ -748,7 +748,7 @@ function FeriasPage() {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary">
+        <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary-ink">
           <Plane className="h-5 w-5" />
         </div>
         <div>

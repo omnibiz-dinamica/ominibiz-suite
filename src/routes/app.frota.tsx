@@ -307,7 +307,7 @@ function FrotaIndex() {
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary">
+        <div className="grid h-10 w-10 place-items-center rounded-lg bg-primary/15 text-primary-ink">
           <Car className="h-5 w-5" />
         </div>
         <div className="flex-1">
@@ -1184,7 +1184,7 @@ function VehiclePicker({
                   <span className="block font-medium">{v.plate}</span>
                   <span className="block truncate text-xs text-muted-foreground">{label(v) || "—"}</span>
                 </span>
-                {v.id === value && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                {v.id === value && <Check className="h-4 w-4 shrink-0 text-primary-ink" />}
               </button>
             </li>
           ))}

@@ -96,7 +96,7 @@ export function EmployeeNotesPanel({ userId, companyId }: { userId: string; comp
     <div className="space-y-4">
       <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
         <Label htmlFor="employee-note-new" className="flex items-center gap-2">
-          <StickyNote className="h-4 w-4 text-primary" /> Nova anotação
+          <StickyNote className="h-4 w-4 text-primary-ink" /> Nova anotação
         </Label>
         <Textarea
           id="employee-note-new"

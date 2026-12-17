@@ -622,7 +622,7 @@ function SupportDetailPage() {
             <span className="text-muted-foreground">
               {TICKET_TYPE_LABEL[t.type as keyof typeof TICKET_TYPE_LABEL] ?? t.type}
             </span>
-            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary" title={tr("Fila de destino do ticket")}>
+            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-primary-ink" title={tr("Fila de destino do ticket")}>
               {(DESTINATION_EMOJI[t.destination_code ?? ""] ?? "→") + " "}
               {destinationLabel(t.destination_code, destinations)}
             </span>
@@ -956,7 +956,7 @@ function SupportDetailPage() {
         <div className="space-y-2 rounded-2xl border border-border bg-card p-4">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-sm font-semibold uppercase tracking-wide text-muted-foreground">{tr("Anexos")}</h3>
-            <label className="cursor-pointer text-xs text-primary hover:underline">
+            <label className="cursor-pointer text-xs text-primary-ink hover:underline">
               {tr("+ Adicionar")}
               <input
                 type="file"

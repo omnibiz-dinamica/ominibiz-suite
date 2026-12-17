@@ -27,7 +27,7 @@
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Inter", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -68,22 +68,42 @@
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-progress: var(--progress);
+  /* Lima Vivo (17/12/2026) */
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-ink: var(--primary-ink);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-danger: var(--destructive);
 }
 
 :root {
   --radius: 0.75rem;
-  --background: oklch(0.985 0.005 110);
-  --foreground: oklch(0.18 0.03 110);
+  /*
+   * Lima Vivo (17/12/2026): primary #84B93C sempre com texto escuro #18220F.
+   * Texto/ícone na cor da marca sobre fundo claro usa --primary-ink
+   * (#3E5A1A, contraste 7,8:1); o lima como texto teria só 2,3:1.
+   * Botão com texto branco: --brand (oliva da logo #4C6620).
+   */
+  --primary-dark: oklch(0.431 0.096 129.9); /* #3E5A1A */
+  --primary-ink: oklch(0.431 0.096 129.9);
+  --brand: oklch(0.474 0.101 127.3); /* #4C6620 */
+  --brand-foreground: oklch(1 0 0);
+  --surface: oklch(1 0 0);
+  --surface-muted: oklch(0.965 0.012 121.7);
+  --background: oklch(0.986 0.008 114.2); /* #FAFBF5 */
+  --foreground: oklch(0.236 0.037 131.4); /* #18220F */
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.03 110);
+  --card-foreground: oklch(0.236 0.037 131.4);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.03 110);
-  --primary: oklch(0.504 0.097 129);
-  --primary-foreground: oklch(0.99 0.005 120);
+  --popover-foreground: oklch(0.236 0.037 131.4);
+  --primary: oklch(0.724 0.164 129.6); /* #84B93C — sempre com texto escuro */
+  --primary-foreground: oklch(0.236 0.037 131.4); /* #18220F */
   --secondary: oklch(0.95 0.02 125);
-  --secondary-foreground: oklch(0.3 0.06 129);
-  --muted: oklch(0.961 0.003 106.4);
-  --muted-foreground: oklch(0.48 0.02 110);
+  --secondary-foreground: oklch(0.431 0.096 129.9);
+  --muted: oklch(0.965 0.012 121.7);
+  --muted-foreground: oklch(0.494 0.037 129.3); /* #5B6650 */
   --accent: oklch(0.787 0.165 124.4);
   --accent-foreground: oklch(0.2 0.04 130);
   --destructive: oklch(0.6 0.22 25);
@@ -96,25 +116,31 @@
   --info-foreground: oklch(0.99 0 0);
   /* "Em andamento": azul, para não confundir com "concluído" (verde). */
   --progress: oklch(0.48 0.16 220);
-  --border: oklch(0.9 0.01 106);
-  --input: oklch(0.92 0.01 106);
-  --ring: oklch(0.727 0.158 126.5);
-  --chart-1: oklch(0.727 0.158 126.5);
+  --border: oklch(0.922 0.022 123.7); /* #E2E8D8 */
+  --input: oklch(0.922 0.022 123.7);
+  --ring: oklch(0.724 0.164 129.6);
+  --chart-1: oklch(0.724 0.164 129.6);
   --chart-2: oklch(0.72 0.16 195);
   --chart-3: oklch(0.65 0.17 155);
   --chart-4: oklch(0.78 0.16 75);
   --chart-5: oklch(0.6 0.22 25);
   --sidebar: oklch(0.98 0.008 110);
-  --sidebar-foreground: oklch(0.22 0.03 110);
-  --sidebar-primary: oklch(0.504 0.097 129);
-  --sidebar-primary-foreground: oklch(0.99 0.005 120);
+  --sidebar-foreground: oklch(0.236 0.037 131.4);
+  --sidebar-primary: oklch(0.724 0.164 129.6);
+  --sidebar-primary-foreground: oklch(0.236 0.037 131.4);
   --sidebar-accent: oklch(0.94 0.03 125);
-  --sidebar-accent-foreground: oklch(0.3 0.06 129);
-  --sidebar-border: oklch(0.9 0.01 106);
-  --sidebar-ring: oklch(0.727 0.158 126.5);
+  --sidebar-accent-foreground: oklch(0.431 0.096 129.9);
+  --sidebar-border: oklch(0.922 0.022 123.7);
+  --sidebar-ring: oklch(0.724 0.164 129.6);
 }
 
 .dark {
+  --primary-dark: oklch(0.431 0.096 129.9);
+  --primary-ink: oklch(0.724 0.164 129.6);
+  --brand: oklch(0.474 0.101 127.3);
+  --brand-foreground: oklch(1 0 0);
+  --surface: oklch(0.22 0.03 130);
+  --surface-muted: oklch(0.26 0.025 130);
   --background: oklch(0.16 0.025 130);
   --foreground: oklch(0.96 0.01 110);
   --card: oklch(0.22 0.03 130);

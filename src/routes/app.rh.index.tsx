@@ -248,7 +248,7 @@ function DashboardRH() {
       label: "Recibos pendentes",
       value: payslipsPending?.length ?? 0,
       icon: Receipt,
-      tone: "text-primary",
+      tone: "text-primary-ink",
       to: "/app/rh/recibos",
     },
     {
@@ -331,7 +331,7 @@ function DashboardRH() {
                   <Link
                     to="/app/equipe"
                     search={{ employee: d.profile_id, tab: "docs" }}
-                    className="text-xs text-primary hover:underline inline-flex items-center"
+                    className="text-xs text-primary-ink hover:underline inline-flex items-center"
                   >
                     abrir <ChevronRight className="h-3 w-3" />
                   </Link>
@@ -344,7 +344,7 @@ function DashboardRH() {
 
       <section className="rounded-2xl border border-border bg-card p-6">
         <header className="mb-4 flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-primary" />
+          <AlertTriangle className="h-5 w-5 text-primary-ink" />
           <h2 className="font-display text-lg font-semibold">Ações RH pendentes</h2>
         </header>
         <div className="grid gap-6 md:grid-cols-2">
@@ -423,7 +423,7 @@ function PendingList({
     <div className="rounded-xl border border-border/60 bg-background/50 p-4">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-sm font-semibold">{title}</h3>
-        <Link to={to} className="text-xs text-primary hover:underline inline-flex items-center">
+        <Link to={to} className="text-xs text-primary-ink hover:underline inline-flex items-center">
           ver tudo <ChevronRight className="h-3 w-3" />
         </Link>
       </div>

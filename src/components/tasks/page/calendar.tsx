@@ -444,7 +444,7 @@ function TaskPlanningCalendarInner({
         return (
           <section key={key} className="rounded-2xl border border-border bg-card">
             <div className="flex items-center gap-3 border-b border-border px-5 py-4">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary-ink">
                 {groupBy === "all" ? (
                   <CalendarDays className="h-4 w-4" />
                 ) : groupBy === "assignee" ? (
@@ -538,7 +538,7 @@ function TaskPlanningCalendarInner({
                           {day.toLocaleDateString("pt-PT", { day: "2-digit", weekday: "short" })}
                         </span>
                         {dayTasks.length + dayVacations.length > 0 && (
-                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-primary-ink">
                             {dayTasks.length + dayVacations.length}
                           </span>
                         )}
@@ -695,7 +695,7 @@ export function ScheduleNameBadge({ name }: { name?: string | null }) {
   if (!name) return null;
   return (
     <span
-      className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary"
+      className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary-ink"
       title={tr("Programação do cliente: {{name}}", { name })}
     >
       {name}
@@ -717,7 +717,7 @@ export function CalendarClientInstructions({ text }: { text?: string | null }) {
           e.stopPropagation();
           setOpen((o) => !o);
         }}
-        className="inline-flex max-w-full items-center gap-1.5 rounded-md text-xs font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex max-w-full items-center gap-1.5 rounded-md text-xs font-medium text-primary-ink hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <InfoIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="truncate">{open ? tr("Ocultar instruções do cliente") : tr("Ver instruções do cliente")}</span>
@@ -758,7 +758,7 @@ export function TaskClientAddress({ clientId }: { clientId?: string | null }) {
       toast.error(tr("Não foi possível copiar o endereço"));
     }
   };
-  const linkClass = "font-medium text-primary hover:underline";
+  const linkClass = "font-medium text-primary-ink hover:underline";
   return (
     <div className="mt-1 min-w-0 text-xs text-muted-foreground" onClick={(e) => e.stopPropagation()}>
       {info.address && (
@@ -812,7 +812,7 @@ export function MiniTaskChip({ task, startedAt, onClick }: { task: TaskRow; star
       className={
         overlapped
           ? "block w-full truncate rounded-md border border-red-300 bg-red-100 px-2 py-1 text-left text-[11px] font-medium text-red-800 hover:bg-red-200"
-          : "block w-full truncate rounded-md bg-primary/10 px-2 py-1 text-left text-[11px] font-medium text-primary hover:bg-primary/15"
+          : "block w-full truncate rounded-md bg-primary/10 px-2 py-1 text-left text-[11px] font-medium text-primary-ink hover:bg-primary/15"
       }
       title={
         (lateMinutes != null
@@ -948,7 +948,7 @@ function TaskCalendarInner({
         return (
           <section key={key} className="rounded-2xl border border-border bg-card">
             <div className="flex items-center gap-3 border-b border-border px-5 py-4">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary-ink">
                 {groupBy === "assignee" ? <Users className="h-4 w-4" /> : <Building2 className="h-4 w-4" />}
               </span>
               <div>

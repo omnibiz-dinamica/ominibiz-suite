@@ -364,7 +364,7 @@ function SupportAdminPage() {
               }
             >
               <div className="flex min-w-0 items-center gap-3">
-                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary-ink">
                   <Building2 className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">

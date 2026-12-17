@@ -30,7 +30,7 @@ export function DuplicateClustersPanel({
     <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-display text-base font-semibold">
-          <Layers className="h-4 w-4 text-primary" />
+          <Layers className="h-4 w-4 text-primary-ink" />
           Possíveis duplicados (últimos 180 dias)
         </h2>
         <Button type="button" size="sm" variant="outline" onClick={() => setOpen((v) => !v)}>
@@ -83,7 +83,7 @@ export function DuplicateClustersPanel({
                         <Link
                           to="/app/suporte/$id"
                           params={{ id: t.id }}
-                          className="font-mono font-semibold text-primary hover:underline"
+                          className="font-mono font-semibold text-primary-ink hover:underline"
                         >
                           {t.ticket_number}
                         </Link>

@@ -1048,7 +1048,7 @@ function BankChangeRequestsSection({
   return (
     <section id="pedidos-nib" className="scroll-mt-20 rounded-2xl border border-border bg-card p-4 sm:p-6">
       <div className="flex items-start gap-3">
-        <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+        <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-primary-ink" />
         <div>
           <h2 className="font-display text-lg font-semibold">Pedidos de alteração de NIB/IBAN</h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -1137,7 +1137,7 @@ function EmailChangeRequestsSection({
   return (
     <section className="rounded-2xl border border-border bg-card p-4 sm:p-6">
       <div className="flex items-start gap-3">
-        <MailCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+        <MailCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary-ink" />
         <div>
           <h2 className="font-display text-lg font-semibold">Alterações de e-mail</h2>
           <p className="mt-1 text-sm text-muted-foreground">

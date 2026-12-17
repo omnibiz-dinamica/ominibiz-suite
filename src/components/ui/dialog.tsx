@@ -145,7 +145,7 @@ function ModalHeader({
   return (
     <div className={cn(modalHeaderChrome, className)} {...props}>
       {Icon && (
-        <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+        <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary-ink">
           <Icon className="h-[18px] w-[18px]" />
         </span>
       )}

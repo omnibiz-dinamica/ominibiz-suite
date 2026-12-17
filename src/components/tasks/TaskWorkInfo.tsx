@@ -55,7 +55,7 @@ export function TaskWorkInfo({
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className={`inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/5 px-2.5 py-1 font-medium text-primary hover:bg-primary/10 ${text}`}
+            className={`inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/5 px-2.5 py-1 font-medium text-primary-ink hover:bg-primary/10 ${text}`}
           >
             <Paperclip className="h-3.5 w-3.5" />
             {files.length === 1 ? tr("1 anexo") : `${files.length} anexos`}
@@ -72,7 +72,7 @@ export function TaskWorkInfo({
                   >
                     <FileText className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate">{d.title}</span>
-                    <span className="shrink-0 text-xs text-primary">{tr("Abrir")}</span>
+                    <span className="shrink-0 text-xs text-primary-ink">{tr("Abrir")}</span>
                   </button>
                 </li>
               ))}

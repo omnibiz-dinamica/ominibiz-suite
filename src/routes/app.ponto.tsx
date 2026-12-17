@@ -1165,7 +1165,7 @@ function ActiveTaskCard({
 
   return (
     <section className="min-w-0 overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card shadow-lg">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3 text-xs font-medium uppercase tracking-wide text-primary sm:px-5">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-border/60 px-4 py-3 text-xs font-medium uppercase tracking-wide text-primary-ink sm:px-5">
         <span>{tr("Tarefa em andamento")}</span>
         <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] tracking-normal">
           {mode === "manual" ? (
@@ -1413,7 +1413,7 @@ function UpcomingTasks({
       {/* HERO — próxima tarefa do funcionário, ação imediata */}
       <section className="overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-card to-card shadow-lg">
         <div className="flex items-center justify-between border-b border-border/60 px-5 py-3">
-          <span className="text-xs font-medium uppercase tracking-wide text-primary">{tr("Próxima tarefa")}</span>
+          <span className="text-xs font-medium uppercase tracking-wide text-primary-ink">{tr("Próxima tarefa")}</span>
           {(nextStartable.scheduled_for || nextStartable.recurrence_date || nextStartable.due_at) && (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <ClockIcon className="h-3 w-3" />
@@ -1839,7 +1839,7 @@ function ClientInstructionsToggle({ text, compact = false }: { text?: string | n
           e.stopPropagation();
           setOpen((o) => !o);
         }}
-        className="inline-flex max-w-full items-center gap-1.5 rounded-md text-xs font-medium text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="inline-flex max-w-full items-center gap-1.5 rounded-md text-xs font-medium text-primary-ink hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <InfoIcon className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span className="truncate">{open ? tr("Ocultar instruções do cliente") : tr("Ver instruções do cliente")}</span>

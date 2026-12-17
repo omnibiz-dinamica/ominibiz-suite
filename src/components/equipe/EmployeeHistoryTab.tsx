@@ -90,7 +90,7 @@ function SystemHistoryPanel({ userId, companyId }: { userId: string; companyId: 
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/30 p-3 text-sm">
-        <History className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+        <History className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" />
         <p className="text-muted-foreground">
           Registo de auditoria: cada alteração na ficha fica guardada com a data, quem alterou e o
           valor antes e depois. IBAN e números de documentos aparecem só com os últimos 4 dígitos. O

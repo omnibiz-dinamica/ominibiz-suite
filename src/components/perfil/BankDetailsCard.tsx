@@ -117,7 +117,7 @@ export function BankDetailsCard() {
   return (
     <div className="rounded-2xl border border-border bg-card p-6">
       <h2 className="flex items-center gap-2 font-display text-lg font-semibold">
-        <Landmark className="h-4 w-4 text-primary" /> {tr("Dados bancários")}
+        <Landmark className="h-4 w-4 text-primary-ink" /> {tr("Dados bancários")}
       </h2>
       <p className="mt-1 text-xs text-muted-foreground">
         {tr("Para mudar o NIB/IBAN, envie um pedido. O gestor aprova e fica registado quando pediu e quando foi aprovado.")}

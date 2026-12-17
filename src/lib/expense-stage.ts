@@ -29,7 +29,7 @@ export const STAGE_LABEL: Record<ExpenseStage, string> = {
 export const STAGE_TONE: Record<ExpenseStage, string> = {
   pendente: "bg-warning/15 text-warning-foreground",
   rejeitada: "bg-destructive/15 text-destructive",
-  aprovada: "bg-primary/10 text-primary",
+  aprovada: "bg-primary/10 text-primary-ink",
   aguardando_pagamento: "bg-warning/15 text-warning-foreground",
   paga: "bg-success/15 text-success",
 };

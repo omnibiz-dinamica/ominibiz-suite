@@ -43,13 +43,13 @@ export const Route = createFileRoute("/app/lojas/estoque")({
 });
 
 const KIND_TONE: Record<RetailMovement["kind"], string> = {
-  entrada: "bg-primary/15 text-primary",
+  entrada: "bg-primary/15 text-primary-ink",
   saida: "bg-destructive/15 text-destructive",
   transferencia_saida: "bg-accent text-accent-foreground",
   transferencia_entrada: "bg-accent text-accent-foreground",
   ajuste: "bg-secondary text-secondary-foreground",
   venda: "bg-destructive/15 text-destructive",
-  cancelamento_venda: "bg-primary/15 text-primary",
+  cancelamento_venda: "bg-primary/15 text-primary-ink",
 };
 
 function StockPage() {

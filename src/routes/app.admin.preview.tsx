@@ -234,7 +234,7 @@ function PreviewPage() {
                       const Icon = i.icon;
                       return (
                         <button key={i.to} onClick={() => { setPath(i.to); setMenuOpen(false); }}
-                          className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm ${path === i.to ? "bg-primary/10 font-medium text-primary" : "hover:bg-muted"}`}>
+                          className={`flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm ${path === i.to ? "bg-primary/10 font-medium text-primary-ink" : "hover:bg-muted"}`}>
                           <Icon className="h-4 w-4" /> {i.label}
                         </button>
                       );

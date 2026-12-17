@@ -189,7 +189,7 @@ export function EmployeePicker({
                   onChange("");
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-2 border-b border-border px-3 py-2 text-left text-sm font-medium text-primary hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+                className="flex w-full items-center gap-2 border-b border-border px-3 py-2 text-left text-sm font-medium text-primary-ink hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
               >
                 <X className="h-4 w-4 shrink-0" aria-hidden />
                 Limpar seleção · {placeholder}
@@ -366,7 +366,7 @@ export function EmployeeMultiPicker({
         </ul>
         <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted-foreground">
           <span>{values.length ? `${values.length} selecionado(s)` : "Nenhum selecionado"}</span>
-          <button type="button" className="font-medium text-primary hover:underline" onClick={() => onValuesChange([])}>Limpar</button>
+          <button type="button" className="font-medium text-primary-ink hover:underline" onClick={() => onValuesChange([])}>Limpar</button>
         </div>
       </PopoverContent>
     </Popover>

@@ -291,7 +291,7 @@ function PdvPage() {
                       className="flex h-full w-full flex-col items-start gap-1 rounded-lg border border-border bg-card p-3 text-left text-sm transition hover:border-primary disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <span className="line-clamp-2 font-medium">{p.name}</span>
-                      <span className="text-primary">{money(Number(p.price))}</span>
+                      <span className="text-primary-ink">{money(Number(p.price))}</span>
                       <span
                         className={
                           s <= 0 ? "text-xs text-destructive" : "text-xs text-muted-foreground"
@@ -546,7 +546,7 @@ function PdvPage() {
               <dd>{money(calc.paid)}</dd>
             </div>
             {calc.change > 0 && (
-              <div className="flex justify-between font-medium text-primary">
+              <div className="flex justify-between font-medium text-primary-ink">
                 <dt>Troco</dt>
                 <dd>{money(calc.change)}</dd>
               </div>

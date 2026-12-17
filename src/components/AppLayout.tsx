@@ -343,7 +343,7 @@ export function AppLayout({ children }: { children?: ReactNode }) {
     effectiveRole === "super_admin"
       ? { label: "Super Admin", tone: "bg-destructive/15 text-destructive" }
       : effectiveRole === "manager"
-        ? { label: "Gestor", tone: "bg-primary/15 text-primary" }
+        ? { label: "Gestor", tone: "bg-primary/15 text-primary-ink" }
         : effectiveRole === "employee"
           ? { label: "Funcionário", tone: "bg-success/15 text-success" }
           : null;

@@ -302,7 +302,7 @@ function ClientsPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-medium">{c.company_name}</span>
-                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                    <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-ink">
                       {COMMERCIAL_STATUS_LABEL[c.status] ?? c.status}
                     </span>
                   </div>

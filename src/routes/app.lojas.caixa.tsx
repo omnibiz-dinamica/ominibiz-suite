@@ -287,7 +287,7 @@ function Stat({
   return (
     <div className="rounded-md border border-border p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
-      <p className={strong ? "text-xl font-semibold text-primary" : "text-lg font-medium"}>
+      <p className={strong ? "text-xl font-semibold text-primary-ink" : "text-lg font-medium"}>
         {value}
       </p>
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
@@ -420,7 +420,7 @@ function CloseDialog({
             />
           </label>
           {diff !== null && (
-            <p className={diff === 0 ? "text-primary" : "text-destructive"}>
+            <p className={diff === 0 ? "text-primary-ink" : "text-destructive"}>
               {diff === 0
                 ? "Sem diferença."
                 : `${diff > 0 ? "Sobra" : "Falta"} de ${money(Math.abs(diff))}.`}
@@ -485,7 +485,7 @@ function SessionHistory({
               <span>
                 Esperado {money(s.expected_cash)} · Contado {money(s.counted_cash)}
               </span>
-              <span className={s.difference ? "font-medium text-destructive" : "text-primary"}>
+              <span className={s.difference ? "font-medium text-destructive" : "text-primary-ink"}>
                 {s.difference ? `Dif. ${money(s.difference)}` : "Sem diferença"}
               </span>
             </li>

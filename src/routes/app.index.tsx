@@ -250,7 +250,7 @@ function ManagerDashboard() {
                 {t("Tentar novamente")}
               </button>
             ) : (
-              <div className="mt-3 font-display text-3xl font-semibold group-hover:text-primary">{c.value}</div>
+              <div className="mt-3 font-display text-3xl font-semibold group-hover:text-primary-ink">{c.value}</div>
             )}
           </Link>
         ))}
@@ -273,7 +273,7 @@ function ManagerDashboard() {
                 <Link
                   to="/app/tarefas"
                   search={{ task: t.id }}
-                  className="flex items-center justify-between gap-3 py-3 transition hover:text-primary"
+                  className="flex items-center justify-between gap-3 py-3 transition hover:text-primary-ink"
                 >
                   <span className="min-w-0 truncate text-sm">{t.title}</span>
                   <span className="shrink-0 text-xs text-muted-foreground">
