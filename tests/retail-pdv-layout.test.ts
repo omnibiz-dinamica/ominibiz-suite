@@ -49,3 +49,18 @@ describe("PDV — telemóvel/tablet etapa 3 (17/12/2026), só visual", () => {
     expect(pdv).toContain('<section className="min-w-0 space-y-3 pb-24 lg:pb-0">');
   });
 });
+
+describe("Lojas — estados etapa 4 (17/12/2026), só visual", () => {
+  const shell = readFileSync(new URL("../src/components/retail/RetailShell.tsx", import.meta.url), "utf8");
+  test("carregar/vazio/erro com ícone, cor e papel de acessibilidade; mesma assinatura", () => {
+    expect(shell).toContain('export function StateBox({ kind, text }: { kind: "loading" | "empty" | "error"; text?: string })');
+    expect(shell).toContain('role={kind === "error" ? "alert" : "status"}');
+    expect(shell).toContain('const Icon = kind === "loading" ? Loader2 : kind === "empty" ? Inbox : AlertTriangle;');
+  });
+  test("erro ao finalizar fica visível no carrinho; sucesso e caixa fechado com ícone", () => {
+    expect(pdv).toContain("A venda não foi registada.");
+    expect(pdv).toContain("{retailErrorMessage(finish.error)}");
+    expect(pdv).toContain("<CheckCircle2");
+    expect(pdv).toContain("<Lock");
+  });
+});

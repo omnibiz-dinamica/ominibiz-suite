@@ -4,7 +4,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   AlertTriangle,
+  CheckCircle2,
   ChevronUp,
+  Lock,
   Minus,
   Package,
   PackageX,
@@ -265,6 +267,7 @@ function PdvPage() {
     if (!session.data)
       return (
         <div className="rounded-xl border border-dashed border-border bg-surface p-10 text-center text-sm">
+          <Lock className="mx-auto mb-2 h-8 w-8 text-muted-foreground opacity-60" />
           <p className="mb-4 text-base text-muted-foreground">O caixa de {unit?.name} está fechado.</p>
           <Button asChild>
             <Link to="/app/lojas/caixa">Abrir caixa</Link>
@@ -572,6 +575,18 @@ function PdvPage() {
             >
               {finish.isPending ? "A registar…" : `Finalizar ${money(calc.total)}`}
             </Button>
+            {finish.isError && !finish.isPending && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+              >
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  <strong className="font-semibold">A venda não foi registada.</strong>{" "}
+                  {retailErrorMessage(finish.error)}
+                </span>
+              </div>
+            )}
             {blockReason && priced.length > 0 && (
               <p className="flex items-center gap-1 text-xs text-destructive" role="status">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {blockReason}
@@ -755,7 +770,9 @@ function PdvPage() {
         <Dialog open onOpenChange={(o) => !o && setDone(null)}>
           <DialogContent className="sm:max-w-sm">
             <DialogHeader>
-              <DialogTitle>Venda {done.code} registada</DialogTitle>
+              <DialogTitle className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 text-primary-ink" /> Venda {done.code} registada
+              </DialogTitle>
             </DialogHeader>
             <div className="space-y-2 text-sm tabular-nums">
               <p className="flex items-baseline justify-between">

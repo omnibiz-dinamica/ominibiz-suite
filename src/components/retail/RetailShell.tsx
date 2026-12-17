@@ -5,6 +5,7 @@ import { ModuleGuard } from "@/components/ModuleGuard";
 import { RETAIL_ROLES } from "@/lib/retail";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { cn } from "@/lib/utils";
+import { AlertTriangle, Inbox, Loader2 } from "lucide-react";
 
 const MANAGER_ONLY = new Set<string>(["/app/lojas", "/app/lojas/produtos", "/app/lojas/categorias", "/app/lojas/estoque"]);
 const TABS = [
@@ -68,11 +69,26 @@ export function RetailShell({
   );
 }
 
+/**
+ * Estados das telas de Lojas (17/12/2026, só visual): ícone + texto, com
+ * cor e papel de acessibilidade próprios. A mesma assinatura de antes.
+ */
 export function StateBox({ kind, text }: { kind: "loading" | "empty" | "error"; text?: string }) {
   const msg = text ?? (kind === "loading" ? "A carregar…" : kind === "empty" ? "Sem registos." : "Erro ao carregar.");
+  const Icon = kind === "loading" ? Loader2 : kind === "empty" ? Inbox : AlertTriangle;
   return (
-    <div className={cn("rounded-lg border border-dashed border-border p-8 text-center text-sm", kind === "error" ? "text-destructive" : "text-muted-foreground")}>
-      {msg}
+    <div
+      role={kind === "error" ? "alert" : "status"}
+      aria-live="polite"
+      className={cn(
+        "flex flex-col items-center justify-center gap-2 rounded-xl border p-8 text-center text-sm",
+        kind === "error"
+          ? "border-destructive/30 bg-destructive/5 text-destructive"
+          : "border-dashed border-border bg-surface text-muted-foreground",
+      )}
+    >
+      <Icon className={cn("h-7 w-7", kind === "loading" && "animate-spin", kind !== "error" && "opacity-60")} />
+      <span className={cn(kind === "error" && "font-medium")}>{msg}</span>
     </div>
   );
 }
