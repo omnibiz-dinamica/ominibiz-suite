@@ -11,6 +11,11 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Car, Fuel, CreditCard, Plus, History, X, Pencil, Power, Trash2, Search, Check } from "lucide-react";
 import { searchVehicles } from "@/lib/fleet/vehicle-search";
+import { FUEL_NOTE_MAX, fuelAmount, fuelInputProblem } from "@/lib/fleet/fuel-record";
+import { fromLocalInput, toLocalInput } from "@/lib/punch-admin";
+import { useCompanyTimeZone } from "@/lib/company-time";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, ModalBody, ModalFooter, ModalHeader } from "@/components/ui/dialog";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import {
   VEHICLE_BRANDS,
@@ -92,6 +97,7 @@ type FuelRecord = {
   km: number; liters: number; amount: number; price_per_liter: number | null;
   purpose: "profissional" | "pessoal";
   pump_photo_path: string | null; plate_photo_path: string | null; recorded_at: string;
+  note: string | null;
 };
 
 async function uploadFleetPhoto(
@@ -123,6 +129,8 @@ type FuelDraft = {
   pricePerLiter: string;
   purpose: "profissional" | "pessoal";
   cardId: string;
+  recordedAt?: string;
+  note?: string;
   pumpPhoto: { name: string; type: string; dataUrl: string } | null;
   platePhoto: { name: string; type: string; dataUrl: string } | null;
 };
@@ -231,6 +239,7 @@ function FrotaIndex() {
     },
   });
 
+  const [editingRecord, setEditingRecord] = useState<FuelRecord | null>(null);
   const { data: records = [] } = useQuery({
     queryKey: ["fleet-records", currentCompanyId, effectiveRole],
     enabled: ready,
@@ -371,6 +380,19 @@ function FrotaIndex() {
         />
       )}
 
+      {editingRecord && isManager && (
+        <FuelRecordEditDialog
+          record={editingRecord}
+          vehicles={vehicles}
+          companyId={currentCompanyId!}
+          onClose={() => setEditingRecord(null)}
+          onSaved={() => {
+            setEditingRecord(null);
+            qc.invalidateQueries({ queryKey: ["fleet-records"] });
+          }}
+        />
+      )}
+
       <section className="rounded-2xl border border-border bg-card p-5">
         <h2 className="mb-3 flex items-center gap-2 font-semibold"><History className="h-4 w-4" /> Histórico</h2>
         {records.length === 0 ? (
@@ -388,7 +410,9 @@ function FrotaIndex() {
                   <th className="py-2 pr-3">€/L</th>
                   <th className="py-2 pr-3">Total</th>
                   <th className="py-2 pr-3">Finalidade</th>
-                  <th className="py-2 pr-3">Bomba</th>
+                  <th className="py-2 pr-3">Recibo</th>
+                  <th className="py-2 pr-3">Observação</th>
+                  {isManager && <th className="py-2 pr-3"><span className="sr-only">Ações</span></th>}
                 </tr>
               </thead>
               <tbody>
@@ -405,6 +429,16 @@ function FrotaIndex() {
                       <td className="py-2 pr-3">{Number(r.amount).toFixed(2)}</td>
                       <td className="py-2 pr-3 capitalize">{r.purpose}</td>
                       <td className="py-2 pr-3"><SignedImg path={r.pump_photo_path} className="h-10 w-10 rounded object-cover" /></td>
+                      <td className="max-w-[14rem] py-2 pr-3 text-xs text-muted-foreground">
+                        <span className="line-clamp-2 break-words" title={r.note ?? undefined}>{r.note || "—"}</span>
+                      </td>
+                      {isManager && (
+                        <td className="py-2 pr-3">
+                          <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Editar abastecimento" onClick={() => setEditingRecord(r)}>
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        </td>
+                      )}
                     </tr>
                   );
                 })}
@@ -800,6 +834,12 @@ function FuelForm({
     serializableToFile(initial.platePhoto ?? null),
   );
   const [cardId, setCardId] = useState<string>(initial.cardId ?? "");
+  // 20/12/2026: data do abastecimento (por defeito agora) e observação.
+  const tz = useCompanyTimeZone();
+  const [recordedAt, setRecordedAt] = useState<string>(
+    initial.recordedAt ?? toLocalInput(new Date().toISOString(), tz),
+  );
+  const [note, setNote] = useState<string>(initial.note ?? "");
 
   // Persistência dos campos texto/seleção (debounced via microtask).
   useEffect(() => {
@@ -815,12 +855,14 @@ function FuelForm({
         pricePerLiter,
         purpose,
         cardId,
+        recordedAt,
+        note,
       };
       sessionStorage.setItem(draftKey, JSON.stringify(next));
     } catch {
       /* quota / private mode */
     }
-  }, [draftKey, vehicleId, km, liters, pricePerLiter, purpose, cardId]);
+  }, [draftKey, vehicleId, km, liters, pricePerLiter, purpose, cardId, recordedAt, note]);
 
   // Persistência assíncrona dos arquivos (encode dataURL).
   useEffect(() => {
@@ -878,8 +920,10 @@ function FuelForm({
   const submit = useMutation({
     mutationFn: async () => {
       if (!vehicleId) throw new Error("Selecione um veículo");
-      if (!km || !liters || !pricePerLiter) throw new Error("Preencha KM, litros e €/litro");
-      if (!pumpPhoto) throw new Error("Foto da bomba é obrigatória");
+      const recordedAtIso = fromLocalInput(recordedAt, tz);
+      const problem = fuelInputProblem({ recordedAtIso, km, liters, pricePerLiter, note });
+      if (problem) throw new Error(problem);
+      if (!pumpPhoto) throw new Error("Foto do recibo é obrigatória");
       if (needPlatePhoto && !platePhoto) throw new Error("Foto da matrícula obrigatória (primeira vez)");
 
       let plate_photo_path: string | null = selectedVehicle?.plate_photo_path ?? null;
@@ -902,6 +946,8 @@ function FuelForm({
         purpose,
         pump_photo_path,
         plate_photo_path,
+        recorded_at: recordedAtIso!,
+        note: note.trim() || null,
       });
       if (insErr) throw insErr;
 
@@ -910,6 +956,7 @@ function FuelForm({
     onSuccess: () => {
       toast.success("Abastecimento registrado");
       setKm(""); setLiters(""); setPricePerLiter(""); setPumpPhoto(null); setPlatePhoto(null);
+      setNote(""); setRecordedAt(toLocalInput(new Date().toISOString(), tz));
       try { sessionStorage.removeItem(draftKey); } catch { /* ignore */ }
       onSaved();
     },
@@ -927,6 +974,16 @@ function FuelForm({
             <Label>Veículo</Label>
             <VehiclePicker vehicles={vehicles} value={vehicleId} onChange={setVehicleId} />
           </div>
+          <div>
+            <Label htmlFor="fuel-recorded-at">Data do abastecimento</Label>
+            <Input
+              id="fuel-recorded-at"
+              type="datetime-local"
+              value={recordedAt}
+              max={toLocalInput(new Date().toISOString(), tz)}
+              onChange={(e) => setRecordedAt(e.target.value)}
+            />
+          </div>
           <div><Label>KM atual</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
           <div>
             <Label>Finalidade</Label>
@@ -943,7 +1000,7 @@ function FuelForm({
             <Input value={total ? total.toFixed(2) : ""} readOnly disabled />
           </div>
           <div>
-            <Label>Foto da bomba</Label>
+            <Label>Foto do recibo</Label>
             <PhotoPicker value={pumpPhoto} onChange={setPumpPhoto} />
           </div>
           {needPlatePhoto && (
@@ -990,6 +1047,18 @@ function FuelForm({
                 )}
               </div>
             )}
+          </div>
+
+          <div className="md:col-span-3">
+            <Label htmlFor="fuel-note">Observação (opcional)</Label>
+            <Textarea
+              id="fuel-note"
+              rows={2}
+              maxLength={FUEL_NOTE_MAX}
+              placeholder="Ex.: abastecido no posto da A1, recibo em nome da empresa…"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
           </div>
 
           <div className="md:col-span-3 flex justify-end">
@@ -1196,5 +1265,116 @@ function VehiclePicker({
         </Button>
       )}
     </div>
+  );
+}
+
+/**
+ * 20/12/2026: o gestor corrige um abastecimento do histórico — data, KM,
+ * litros, €/litro (total recalculado), finalidade, observação e, se quiser,
+ * troca a foto do recibo. A permissão está no banco (RLS: só gestores da
+ * empresa podem alterar abastecimentos).
+ */
+function FuelRecordEditDialog({
+  record, vehicles, companyId, onClose, onSaved,
+}: {
+  record: FuelRecord;
+  vehicles: Vehicle[];
+  companyId: string;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const tz = useCompanyTimeZone();
+  const [recordedAt, setRecordedAt] = useState(toLocalInput(record.recorded_at, tz));
+  const [km, setKm] = useState(String(record.km));
+  const [liters, setLiters] = useState(String(record.liters));
+  const [pricePerLiter, setPricePerLiter] = useState(
+    record.price_per_liter != null ? String(record.price_per_liter) : "",
+  );
+  const [purpose, setPurpose] = useState<"profissional" | "pessoal">(record.purpose);
+  const [note, setNote] = useState(record.note ?? "");
+  const [receipt, setReceipt] = useState<File | null>(null);
+  const plate = vehicles.find((v) => v.id === record.vehicle_id)?.plate ?? "—";
+  const total = fuelAmount(liters, pricePerLiter);
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const recordedAtIso = fromLocalInput(recordedAt, tz);
+      const problem = fuelInputProblem({ recordedAtIso, km, liters, pricePerLiter, note });
+      if (problem) throw new Error(problem);
+      const pump_photo_path = receipt
+        ? await uploadFleetPhoto(companyId, "pump", receipt, record.driver_id)
+        : record.pump_photo_path;
+      const { data, error } = await supabase
+        .from("fuel_records")
+        .update({
+          recorded_at: recordedAtIso!,
+          km: Number(km),
+          liters: Number(liters),
+          price_per_liter: Number(pricePerLiter),
+          amount: total,
+          purpose,
+          note: note.trim() || null,
+          pump_photo_path,
+        })
+        .eq("id", record.id)
+        .eq("company_id", companyId)
+        .select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("Sem permissão para editar este abastecimento.");
+    },
+    onSuccess: () => {
+      toast.success("Abastecimento atualizado");
+      onSaved();
+    },
+    onError: (e: any) => toast.error(e.message ?? "Falha ao guardar"),
+  });
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && !save.isPending && onClose()}>
+      <DialogContent size="lg">
+        <ModalHeader icon={Fuel} title="Editar abastecimento" description={`Veículo ${plate}`} />
+        <ModalBody>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Label htmlFor="edit-fuel-date">Data do abastecimento</Label>
+              <Input id="edit-fuel-date" type="datetime-local" value={recordedAt} onChange={(e) => setRecordedAt(e.target.value)} />
+            </div>
+            <div><Label>KM</Label><Input type="number" value={km} onChange={(e) => setKm(e.target.value)} /></div>
+            <div>
+              <Label>Finalidade</Label>
+              <select className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+                value={purpose} onChange={(e) => setPurpose(e.target.value as "profissional" | "pessoal")}>
+                <option value="profissional">profissional</option>
+                <option value="pessoal">pessoal</option>
+              </select>
+            </div>
+            <div><Label>Litros</Label><Input type="number" step="0.01" value={liters} onChange={(e) => setLiters(e.target.value)} /></div>
+            <div><Label>Valor por litro (€)</Label><Input type="number" step="0.001" value={pricePerLiter} onChange={(e) => setPricePerLiter(e.target.value)} /></div>
+            <div className="sm:col-span-2">
+              <Label>Total calculado</Label>
+              <Input value={total ? total.toFixed(2) : ""} readOnly disabled className="tabular-nums" />
+            </div>
+            <div className="sm:col-span-2">
+              <Label>Foto do recibo</Label>
+              <div className="flex items-center gap-3">
+                <SignedImg path={record.pump_photo_path} className="h-14 w-14 rounded object-cover" />
+                <div className="flex-1"><PhotoPicker value={receipt} onChange={setReceipt} /></div>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">Escolha uma foto só se quiser substituir a atual.</p>
+            </div>
+            <div className="sm:col-span-2">
+              <Label htmlFor="edit-fuel-note">Observação</Label>
+              <Textarea id="edit-fuel-note" rows={3} maxLength={FUEL_NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
+            </div>
+          </div>
+        </ModalBody>
+        <ModalFooter>
+          <Button variant="outline" onClick={onClose} disabled={save.isPending}>Cancelar</Button>
+          <Button onClick={() => save.mutate()} disabled={save.isPending}>
+            {save.isPending ? "A guardar…" : "Guardar"}
+          </Button>
+        </ModalFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
