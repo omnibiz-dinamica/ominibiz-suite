@@ -82,6 +82,7 @@ import { managerUpcomingFilter } from "@/lib/punch/manager-queue";
 import { useOfflinePunch } from "@/hooks/use-offline-punch";
 import { OfflinePunchBanner } from "@/components/ponto/OfflinePunchBanner";
 import { OffDayPunchDialog } from "@/components/ponto/OffDayPunchDialog";
+import { paidDayOffStatus } from "@/lib/punch/off-schedule";
 import { offDayInfo, sameClientTaskToday } from "@/lib/punch/off-day";
 import { applyLocalEvent, isLocalEntryId, type OfflinePunchEvent } from "@/lib/punch/offline-queue";
 import { finishedPauses, formatPauseSeconds, type PauseRow } from "@/lib/ponto/history";
@@ -1371,26 +1372,32 @@ function UpcomingTasks({
     );
   }
 
+  // 26/12/2026: FOLGA REMUNERADA não tem bloqueio. Se ficou "ausente" (o
+  // funcionário esqueceu-se e só bate no dia seguinte), conta como pendente:
+  // aparece "Iniciar", sem pedir autorização ao gestor.
+  const statusFor = (t: TaskRow) =>
+    paidDayOffStatus(resolveOperationalStatus(t), t.client_id ? clientsMap[t.client_id] : null);
+
   // Próxima tarefa pronta para iniciar (autorizada). Caso não exista,
   // destacamos a primeira da lista (pendente, aguardando autorização)
   // para dar contexto operacional imediato.
   // Prioriza tarefa pronta para iniciar; senão a primeira da fila.
   const nextStartable =
     tasks.find((t) => {
-      const status = resolveOperationalStatus(t);
+      const status = statusFor(t);
       return status === "autorizado" || status === "pendente" || status === "atrasada" || status === "em_andamento";
     }) ?? tasks[0];
   // Fila limpa: primeiro o que exige ação; ausentes/canceladas ainda não
   // arquivadas ficam no fim, de forma compacta (ADR-036).
   const queueWeight = (t: TaskRow) => {
-    const status = resolveOperationalStatus(t);
+    const status = statusFor(t);
     return status === "ausente" || status === "cancelado" ? 1 : 0;
   };
   const rest = tasks
     .filter((t) => t.id !== nextStartable.id)
     .slice()
     .sort((a, b) => queueWeight(a) - queueWeight(b));
-  const nextOperationalStatus = resolveOperationalStatus(nextStartable);
+  const nextOperationalStatus = statusFor(nextStartable);
   const nextActionStatus = nextOperationalStatus === "atrasada" ? "pendente" : nextOperationalStatus;
   const nextIsStartable =
     nextOperationalStatus !== "ausente" &&
@@ -1551,7 +1558,7 @@ function UpcomingTasks({
             {rest.map((t) => {
               const late = isVisuallyLate(t);
               const lateStartMinutes = startedLateMinutes(t);
-              const operationalStatus = resolveOperationalStatus(t);
+              const operationalStatus = statusFor(t);
               const lateLabel =
                 lateStartMinutes !== null
                   ? tr("Início atrasado · {{min}}", { min: formatStartedLateMinutes(lateStartMinutes) })
@@ -1601,7 +1608,7 @@ function UpcomingTasks({
                       <Button
                         size="lg"
                         className="h-12 shrink-0"
-                        variant={t.status === "ausente" ? "outline" : "default"}
+                        variant={operationalStatus === "ausente" ? "outline" : "default"}
                         disabled={
                           isStarting ||
                           (operationalStatus !== "ausente" && !canStart) ||

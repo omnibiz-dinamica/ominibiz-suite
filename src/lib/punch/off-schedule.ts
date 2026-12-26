@@ -104,3 +104,13 @@ export async function fetchEntryTimeZones(ids: string[]): Promise<Map<string, st
   }
   return out;
 }
+
+/**
+ * 26/12/2026: tarefa de FOLGA REMUNERADA não tem bloqueio. Se ficou "ausente"
+ * (o funcionário esqueceu-se de bater o ponto e só se lembra depois), o ecrã
+ * trata-a como "pendente" — mostra "Iniciar" em vez de "Solicitar autorização".
+ * As outras tarefas mantêm o estado tal como está.
+ */
+export function paidDayOffStatus<S extends string>(status: S, clientName: string | null | undefined): S | "pendente" {
+  return status === "ausente" && isPaidDayOffClient(clientName) ? "pendente" : status;
+}
