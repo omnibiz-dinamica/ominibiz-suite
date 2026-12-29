@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "OmniBiz Suite",
+    "name": "OmniBiz",
     "slug": "pd42a3fc98799449cb1c41f047d7204cd",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "pd42a3fc98799449cb1c41f047d7204cd",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -24,10 +28,29 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O OmniBiz usa a sua localização só no momento em que bate o ponto, para registar onde a entrada, a pausa e a saída foram feitas.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "O OmniBiz usa a câmara para tirar as fotos do relatório de entrega das suas tarefas.",
+          "photosPermission": "O OmniBiz acede às suas fotos para as juntar ao relatório de entrega das suas tarefas.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "android": {
-      "package": "app.omnibizsuite.z75c6m"
+      "package": "com.omnibiz.suite"
     }
   }
 }

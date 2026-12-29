@@ -38,6 +38,7 @@ import { Route as SignTokenRouteImport } from './routes/sign.$token'
 import { Route as ApiEmailDeliveryReportRouteImport } from './routes/api/email/delivery-report'
 import { Route as ApiEmailSendRouteImport } from './routes/api/email/send'
 import { Route as ApiExpensesAttachmentsRouteImport } from './routes/api/expenses/attachments'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as ApiSupportTicketCreatedEmailRouteImport } from './routes/api/support/ticket-created-email'
 import { Route as ApiUsersEmailChangeRequestsRouteImport } from './routes/api/users/email-change-requests'
 import { Route as AppAdminPreviewRouteImport } from './routes/app.admin.preview'
@@ -85,12 +86,21 @@ import { Route as AppSuporteIdRouteImport } from './routes/app.suporte.$id'
 import { Route as AppTarefasRecorrentesRouteImport } from './routes/app.tarefas_.recorrentes'
 import { Route as LovableEmailEventsRouteImport } from './routes/lovable/email/events'
 import { Route as ApiAdminUsersEmailRouteImport } from './routes/api/admin/users/email'
+import { Route as ApiPublicMobileDocumentsRouteImport } from './routes/api/public/mobile/documents'
+import { Route as ApiPublicMobileMeRouteImport } from './routes/api/public/mobile/me'
+import { Route as ApiPublicMobileNotificationsRouteImport } from './routes/api/public/mobile/notifications'
+import { Route as ApiPublicMobilePayslipsRouteImport } from './routes/api/public/mobile/payslips'
+import { Route as ApiPublicMobilePunchRouteImport } from './routes/api/public/mobile/punch'
+import { Route as ApiPublicMobilePunchHistoryRouteImport } from './routes/api/public/mobile/punch-history'
+import { Route as ApiPublicMobileTasksRouteImport } from './routes/api/public/mobile/tasks'
 import { Route as ApiPublicWhatsappDispatchRouteImport } from './routes/api/public/whatsapp/dispatch'
 import { Route as AppComercialContratosIdRouteImport } from './routes/app.comercial.contratos.$id'
 import { Route as AppComercialContratosNovoRouteImport } from './routes/app.comercial.contratos.novo'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
+import { Route as ApiPublicMobileTasksIdRouteImport } from './routes/api/public/mobile/tasks.$id'
+import { Route as ApiPublicMobilePayslipsIdLinkRouteImport } from './routes/api/public/mobile/payslips.$id.link'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -235,6 +245,11 @@ const ApiEmailSendRoute = ApiEmailSendRouteImport.update({
 const ApiExpensesAttachmentsRoute = ApiExpensesAttachmentsRouteImport.update({
   id: '/api/expenses/attachments',
   path: '/api/expenses/attachments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSupportTicketCreatedEmailRoute =
@@ -487,6 +502,44 @@ const ApiAdminUsersEmailRoute = ApiAdminUsersEmailRouteImport.update({
   path: '/api/admin/users/email',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMobileDocumentsRoute =
+  ApiPublicMobileDocumentsRouteImport.update({
+    id: '/api/public/mobile/documents',
+    path: '/api/public/mobile/documents',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileMeRoute = ApiPublicMobileMeRouteImport.update({
+  id: '/api/public/mobile/me',
+  path: '/api/public/mobile/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobileNotificationsRoute =
+  ApiPublicMobileNotificationsRouteImport.update({
+    id: '/api/public/mobile/notifications',
+    path: '/api/public/mobile/notifications',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobilePayslipsRoute = ApiPublicMobilePayslipsRouteImport.update({
+  id: '/api/public/mobile/payslips',
+  path: '/api/public/mobile/payslips',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobilePunchRoute = ApiPublicMobilePunchRouteImport.update({
+  id: '/api/public/mobile/punch',
+  path: '/api/public/mobile/punch',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMobilePunchHistoryRoute =
+  ApiPublicMobilePunchHistoryRouteImport.update({
+    id: '/api/public/mobile/punch-history',
+    path: '/api/public/mobile/punch-history',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileTasksRoute = ApiPublicMobileTasksRouteImport.update({
+  id: '/api/public/mobile/tasks',
+  path: '/api/public/mobile/tasks',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWhatsappDispatchRoute =
   ApiPublicWhatsappDispatchRouteImport.update({
     id: '/api/public/whatsapp/dispatch',
@@ -520,6 +573,17 @@ const LovableEmailTransactionalPreviewRoute =
     path: '/lovable/email/transactional/preview',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileTasksIdRoute = ApiPublicMobileTasksIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicMobileTasksRoute,
+} as any)
+const ApiPublicMobilePayslipsIdLinkRoute =
+  ApiPublicMobilePayslipsIdLinkRouteImport.update({
+    id: '/$id/link',
+    path: '/$id/link',
+    getParentRoute: () => ApiPublicMobilePayslipsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -551,6 +615,7 @@ export interface FileRoutesByFullPath {
   '/api/email/delivery-report': typeof ApiEmailDeliveryReportRoute
   '/api/email/send': typeof ApiEmailSendRoute
   '/api/expenses/attachments': typeof ApiExpensesAttachmentsRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/api/support/ticket-created-email': typeof ApiSupportTicketCreatedEmailRoute
   '/api/users/email-change-requests': typeof ApiUsersEmailChangeRequestsRoute
   '/app/admin/preview': typeof AppAdminPreviewRoute
@@ -598,12 +663,21 @@ export interface FileRoutesByFullPath {
   '/app/restaurante/': typeof AppRestauranteIndexRoute
   '/app/rh/': typeof AppRhIndexRoute
   '/api/admin/users/email': typeof ApiAdminUsersEmailRoute
+  '/api/public/mobile/documents': typeof ApiPublicMobileDocumentsRoute
+  '/api/public/mobile/me': typeof ApiPublicMobileMeRoute
+  '/api/public/mobile/notifications': typeof ApiPublicMobileNotificationsRoute
+  '/api/public/mobile/payslips': typeof ApiPublicMobilePayslipsRouteWithChildren
+  '/api/public/mobile/punch': typeof ApiPublicMobilePunchRoute
+  '/api/public/mobile/punch-history': typeof ApiPublicMobilePunchHistoryRoute
+  '/api/public/mobile/tasks': typeof ApiPublicMobileTasksRouteWithChildren
   '/api/public/whatsapp/dispatch': typeof ApiPublicWhatsappDispatchRoute
   '/app/comercial/contratos/$id': typeof AppComercialContratosIdRoute
   '/app/comercial/contratos/novo': typeof AppComercialContratosNovoRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/api/public/mobile/tasks/$id': typeof ApiPublicMobileTasksIdRoute
+  '/api/public/mobile/payslips/$id/link': typeof ApiPublicMobilePayslipsIdLinkRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -632,6 +706,7 @@ export interface FileRoutesByTo {
   '/api/email/delivery-report': typeof ApiEmailDeliveryReportRoute
   '/api/email/send': typeof ApiEmailSendRoute
   '/api/expenses/attachments': typeof ApiExpensesAttachmentsRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/api/support/ticket-created-email': typeof ApiSupportTicketCreatedEmailRoute
   '/api/users/email-change-requests': typeof ApiUsersEmailChangeRequestsRoute
   '/app/admin/preview': typeof AppAdminPreviewRoute
@@ -679,12 +754,21 @@ export interface FileRoutesByTo {
   '/app/restaurante': typeof AppRestauranteIndexRoute
   '/app/rh': typeof AppRhIndexRoute
   '/api/admin/users/email': typeof ApiAdminUsersEmailRoute
+  '/api/public/mobile/documents': typeof ApiPublicMobileDocumentsRoute
+  '/api/public/mobile/me': typeof ApiPublicMobileMeRoute
+  '/api/public/mobile/notifications': typeof ApiPublicMobileNotificationsRoute
+  '/api/public/mobile/payslips': typeof ApiPublicMobilePayslipsRouteWithChildren
+  '/api/public/mobile/punch': typeof ApiPublicMobilePunchRoute
+  '/api/public/mobile/punch-history': typeof ApiPublicMobilePunchHistoryRoute
+  '/api/public/mobile/tasks': typeof ApiPublicMobileTasksRouteWithChildren
   '/api/public/whatsapp/dispatch': typeof ApiPublicWhatsappDispatchRoute
   '/app/comercial/contratos/$id': typeof AppComercialContratosIdRoute
   '/app/comercial/contratos/novo': typeof AppComercialContratosNovoRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/api/public/mobile/tasks/$id': typeof ApiPublicMobileTasksIdRoute
+  '/api/public/mobile/payslips/$id/link': typeof ApiPublicMobilePayslipsIdLinkRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -717,6 +801,7 @@ export interface FileRoutesById {
   '/api/email/delivery-report': typeof ApiEmailDeliveryReportRoute
   '/api/email/send': typeof ApiEmailSendRoute
   '/api/expenses/attachments': typeof ApiExpensesAttachmentsRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/api/support/ticket-created-email': typeof ApiSupportTicketCreatedEmailRoute
   '/api/users/email-change-requests': typeof ApiUsersEmailChangeRequestsRoute
   '/app/admin/preview': typeof AppAdminPreviewRoute
@@ -764,12 +849,21 @@ export interface FileRoutesById {
   '/app/restaurante/': typeof AppRestauranteIndexRoute
   '/app/rh/': typeof AppRhIndexRoute
   '/api/admin/users/email': typeof ApiAdminUsersEmailRoute
+  '/api/public/mobile/documents': typeof ApiPublicMobileDocumentsRoute
+  '/api/public/mobile/me': typeof ApiPublicMobileMeRoute
+  '/api/public/mobile/notifications': typeof ApiPublicMobileNotificationsRoute
+  '/api/public/mobile/payslips': typeof ApiPublicMobilePayslipsRouteWithChildren
+  '/api/public/mobile/punch': typeof ApiPublicMobilePunchRoute
+  '/api/public/mobile/punch-history': typeof ApiPublicMobilePunchHistoryRoute
+  '/api/public/mobile/tasks': typeof ApiPublicMobileTasksRouteWithChildren
   '/api/public/whatsapp/dispatch': typeof ApiPublicWhatsappDispatchRoute
   '/app/comercial/contratos/$id': typeof AppComercialContratosIdRoute
   '/app/comercial/contratos/novo': typeof AppComercialContratosNovoRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/api/public/mobile/tasks/$id': typeof ApiPublicMobileTasksIdRoute
+  '/api/public/mobile/payslips/$id/link': typeof ApiPublicMobilePayslipsIdLinkRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -803,6 +897,7 @@ export interface FileRouteTypes {
     | '/api/email/delivery-report'
     | '/api/email/send'
     | '/api/expenses/attachments'
+    | '/api/public/version'
     | '/api/support/ticket-created-email'
     | '/api/users/email-change-requests'
     | '/app/admin/preview'
@@ -850,12 +945,21 @@ export interface FileRouteTypes {
     | '/app/restaurante/'
     | '/app/rh/'
     | '/api/admin/users/email'
+    | '/api/public/mobile/documents'
+    | '/api/public/mobile/me'
+    | '/api/public/mobile/notifications'
+    | '/api/public/mobile/payslips'
+    | '/api/public/mobile/punch'
+    | '/api/public/mobile/punch-history'
+    | '/api/public/mobile/tasks'
     | '/api/public/whatsapp/dispatch'
     | '/app/comercial/contratos/$id'
     | '/app/comercial/contratos/novo'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/api/public/mobile/tasks/$id'
+    | '/api/public/mobile/payslips/$id/link'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -884,6 +988,7 @@ export interface FileRouteTypes {
     | '/api/email/delivery-report'
     | '/api/email/send'
     | '/api/expenses/attachments'
+    | '/api/public/version'
     | '/api/support/ticket-created-email'
     | '/api/users/email-change-requests'
     | '/app/admin/preview'
@@ -931,12 +1036,21 @@ export interface FileRouteTypes {
     | '/app/restaurante'
     | '/app/rh'
     | '/api/admin/users/email'
+    | '/api/public/mobile/documents'
+    | '/api/public/mobile/me'
+    | '/api/public/mobile/notifications'
+    | '/api/public/mobile/payslips'
+    | '/api/public/mobile/punch'
+    | '/api/public/mobile/punch-history'
+    | '/api/public/mobile/tasks'
     | '/api/public/whatsapp/dispatch'
     | '/app/comercial/contratos/$id'
     | '/app/comercial/contratos/novo'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/api/public/mobile/tasks/$id'
+    | '/api/public/mobile/payslips/$id/link'
   id:
     | '__root__'
     | '/'
@@ -968,6 +1082,7 @@ export interface FileRouteTypes {
     | '/api/email/delivery-report'
     | '/api/email/send'
     | '/api/expenses/attachments'
+    | '/api/public/version'
     | '/api/support/ticket-created-email'
     | '/api/users/email-change-requests'
     | '/app/admin/preview'
@@ -1015,12 +1130,21 @@ export interface FileRouteTypes {
     | '/app/restaurante/'
     | '/app/rh/'
     | '/api/admin/users/email'
+    | '/api/public/mobile/documents'
+    | '/api/public/mobile/me'
+    | '/api/public/mobile/notifications'
+    | '/api/public/mobile/payslips'
+    | '/api/public/mobile/punch'
+    | '/api/public/mobile/punch-history'
+    | '/api/public/mobile/tasks'
     | '/api/public/whatsapp/dispatch'
     | '/app/comercial/contratos/$id'
     | '/app/comercial/contratos/novo'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/api/public/mobile/tasks/$id'
+    | '/api/public/mobile/payslips/$id/link'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1033,10 +1157,18 @@ export interface RootRouteChildren {
   ApiEmailDeliveryReportRoute: typeof ApiEmailDeliveryReportRoute
   ApiEmailSendRoute: typeof ApiEmailSendRoute
   ApiExpensesAttachmentsRoute: typeof ApiExpensesAttachmentsRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   ApiSupportTicketCreatedEmailRoute: typeof ApiSupportTicketCreatedEmailRoute
   ApiUsersEmailChangeRequestsRoute: typeof ApiUsersEmailChangeRequestsRoute
   LovableEmailEventsRoute: typeof LovableEmailEventsRoute
   ApiAdminUsersEmailRoute: typeof ApiAdminUsersEmailRoute
+  ApiPublicMobileDocumentsRoute: typeof ApiPublicMobileDocumentsRoute
+  ApiPublicMobileMeRoute: typeof ApiPublicMobileMeRoute
+  ApiPublicMobileNotificationsRoute: typeof ApiPublicMobileNotificationsRoute
+  ApiPublicMobilePayslipsRoute: typeof ApiPublicMobilePayslipsRouteWithChildren
+  ApiPublicMobilePunchRoute: typeof ApiPublicMobilePunchRoute
+  ApiPublicMobilePunchHistoryRoute: typeof ApiPublicMobilePunchHistoryRoute
+  ApiPublicMobileTasksRoute: typeof ApiPublicMobileTasksRouteWithChildren
   ApiPublicWhatsappDispatchRoute: typeof ApiPublicWhatsappDispatchRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
@@ -1246,6 +1378,13 @@ declare module '@tanstack/react-router' {
       path: '/api/expenses/attachments'
       fullPath: '/api/expenses/attachments'
       preLoaderRoute: typeof ApiExpensesAttachmentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/support/ticket-created-email': {
@@ -1577,6 +1716,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminUsersEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/documents': {
+      id: '/api/public/mobile/documents'
+      path: '/api/public/mobile/documents'
+      fullPath: '/api/public/mobile/documents'
+      preLoaderRoute: typeof ApiPublicMobileDocumentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/me': {
+      id: '/api/public/mobile/me'
+      path: '/api/public/mobile/me'
+      fullPath: '/api/public/mobile/me'
+      preLoaderRoute: typeof ApiPublicMobileMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/notifications': {
+      id: '/api/public/mobile/notifications'
+      path: '/api/public/mobile/notifications'
+      fullPath: '/api/public/mobile/notifications'
+      preLoaderRoute: typeof ApiPublicMobileNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/payslips': {
+      id: '/api/public/mobile/payslips'
+      path: '/api/public/mobile/payslips'
+      fullPath: '/api/public/mobile/payslips'
+      preLoaderRoute: typeof ApiPublicMobilePayslipsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/punch': {
+      id: '/api/public/mobile/punch'
+      path: '/api/public/mobile/punch'
+      fullPath: '/api/public/mobile/punch'
+      preLoaderRoute: typeof ApiPublicMobilePunchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/punch-history': {
+      id: '/api/public/mobile/punch-history'
+      path: '/api/public/mobile/punch-history'
+      fullPath: '/api/public/mobile/punch-history'
+      preLoaderRoute: typeof ApiPublicMobilePunchHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/tasks': {
+      id: '/api/public/mobile/tasks'
+      path: '/api/public/mobile/tasks'
+      fullPath: '/api/public/mobile/tasks'
+      preLoaderRoute: typeof ApiPublicMobileTasksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/whatsapp/dispatch': {
       id: '/api/public/whatsapp/dispatch'
       path: '/api/public/whatsapp/dispatch'
@@ -1618,6 +1806,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/lovable/email/transactional/preview'
       preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/tasks/$id': {
+      id: '/api/public/mobile/tasks/$id'
+      path: '/$id'
+      fullPath: '/api/public/mobile/tasks/$id'
+      preLoaderRoute: typeof ApiPublicMobileTasksIdRouteImport
+      parentRoute: typeof ApiPublicMobileTasksRoute
+    }
+    '/api/public/mobile/payslips/$id/link': {
+      id: '/api/public/mobile/payslips/$id/link'
+      path: '/$id/link'
+      fullPath: '/api/public/mobile/payslips/$id/link'
+      preLoaderRoute: typeof ApiPublicMobilePayslipsIdLinkRouteImport
+      parentRoute: typeof ApiPublicMobilePayslipsRoute
     }
   }
 }
@@ -1820,6 +2022,31 @@ const AppRouteChildren: AppRouteChildren = {
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
+interface ApiPublicMobilePayslipsRouteChildren {
+  ApiPublicMobilePayslipsIdLinkRoute: typeof ApiPublicMobilePayslipsIdLinkRoute
+}
+
+const ApiPublicMobilePayslipsRouteChildren: ApiPublicMobilePayslipsRouteChildren =
+  {
+    ApiPublicMobilePayslipsIdLinkRoute: ApiPublicMobilePayslipsIdLinkRoute,
+  }
+
+const ApiPublicMobilePayslipsRouteWithChildren =
+  ApiPublicMobilePayslipsRoute._addFileChildren(
+    ApiPublicMobilePayslipsRouteChildren,
+  )
+
+interface ApiPublicMobileTasksRouteChildren {
+  ApiPublicMobileTasksIdRoute: typeof ApiPublicMobileTasksIdRoute
+}
+
+const ApiPublicMobileTasksRouteChildren: ApiPublicMobileTasksRouteChildren = {
+  ApiPublicMobileTasksIdRoute: ApiPublicMobileTasksIdRoute,
+}
+
+const ApiPublicMobileTasksRouteWithChildren =
+  ApiPublicMobileTasksRoute._addFileChildren(ApiPublicMobileTasksRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AceitarConviteRoute: AceitarConviteRoute,
@@ -1830,10 +2057,18 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEmailDeliveryReportRoute: ApiEmailDeliveryReportRoute,
   ApiEmailSendRoute: ApiEmailSendRoute,
   ApiExpensesAttachmentsRoute: ApiExpensesAttachmentsRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
   ApiSupportTicketCreatedEmailRoute: ApiSupportTicketCreatedEmailRoute,
   ApiUsersEmailChangeRequestsRoute: ApiUsersEmailChangeRequestsRoute,
   LovableEmailEventsRoute: LovableEmailEventsRoute,
   ApiAdminUsersEmailRoute: ApiAdminUsersEmailRoute,
+  ApiPublicMobileDocumentsRoute: ApiPublicMobileDocumentsRoute,
+  ApiPublicMobileMeRoute: ApiPublicMobileMeRoute,
+  ApiPublicMobileNotificationsRoute: ApiPublicMobileNotificationsRoute,
+  ApiPublicMobilePayslipsRoute: ApiPublicMobilePayslipsRouteWithChildren,
+  ApiPublicMobilePunchRoute: ApiPublicMobilePunchRoute,
+  ApiPublicMobilePunchHistoryRoute: ApiPublicMobilePunchHistoryRoute,
+  ApiPublicMobileTasksRoute: ApiPublicMobileTasksRouteWithChildren,
   ApiPublicWhatsappDispatchRoute: ApiPublicWhatsappDispatchRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,

@@ -6,12 +6,15 @@
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { resolveBuildMetadata } from "./scripts/build-id.ts";
+import { apiContractPlugin } from "./scripts/api-contract";
 import { SOURCE_BUILD_ID } from "./src/generated/build-metadata.ts";
 
 const metadata = resolveBuildMetadata({ persistedBuildId: SOURCE_BUILD_ID });
 
 export default defineConfig({
   vite: {
+    // Gera o cliente da app móvel (expo/lib/api.gen.ts) a partir de src/routes/api/public.
+    plugins: [apiContractPlugin()],
     define: {
       __OMNIBIZ_BUILD_ID__: JSON.stringify(metadata.buildId),
       __OMNIBIZ_BUILD_TIME__: JSON.stringify(metadata.buildTime),
