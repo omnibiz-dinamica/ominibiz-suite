@@ -1,0 +1,34 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "OmniBiz: Ponto e Tarefas",
+        "subtitle": "Notificações e recibos no tele",
+        "description": "Tudo o que a sua equipa precisa no dia a dia, num só lugar.\n\nO OmniBiz reúne o registo de ponto, as tarefas, as notificações e os recibos no seu telemóvel, para que o trabalho flua sem papéis nem complicações.\n\nO que pode fazer:\n- Registar o ponto de forma simples\n- Acompanhar as tarefas do dia\n- Receber notificações importantes\n- Consultar os seus recibos quando precisar\n\nSimples, rápido e pensado para o dia a dia profissional.",
+        "keywords": [
+          "horário",
+          "presença",
+          "trabalho",
+          "empresa",
+          "equipa",
+          "gestão",
+          "funcionários",
+          "assiduidade",
+          "registo",
+          "recibo"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "OmniBiz: Ponto e Tarefas",
+        "shortDescription": "Ponto, tarefas, notificações e recibos no telemóvel, num só lugar.",
+        "fullDescription": "O OmniBiz reúne no telemóvel as ferramentas do dia a dia profissional: ponto, tarefas, notificações e recibos.\n\nRegisto de ponto\nMarque o ponto de forma simples e acompanhe a sua assiduidade sem papéis nem folhas de cálculo.\n\nTarefas organizadas\nConsulte as tarefas que tem para o dia e mantenha o trabalho em ordem. A lista ajuda a saber sempre o que fazer a seguir.\n\nNotificações\nReceba avisos importantes diretamente no telemóvel, para nunca perder uma atualização da equipa.\n\nRecibos à mão\nTenha os seus recibos num local seguro e consulte-os quando precisar.\n\nUma aplicação pensada para quem quer menos burocracia e mais tempo para o que importa. Descarregue e simplifique a gestão do trabalho diário da sua equipa."
+      }
+    }
+  }
+}
