@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "OmniBiz Suite",
+    "slug": "pd42a3fc98799449cb1c41f047d7204cd",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "pd42a3fc98799449cb1c41f047d7204cd",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.omnibizsuite.z75c6m"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font"
+    ],
+    "android": {
+      "package": "app.omnibizsuite.z75c6m"
+    }
+  }
+}
