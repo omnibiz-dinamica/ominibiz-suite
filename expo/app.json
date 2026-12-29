@@ -50,7 +50,8 @@
       ]
     ],
     "android": {
-      "package": "com.omnibiz.suite"
+      "package": "com.omnibiz.suite",
+      "versionCode": 2
     }
   }
 }
