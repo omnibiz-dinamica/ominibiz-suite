@@ -1,0 +1,128 @@
+/**
+ * Restaurante · Etapa 3 (30/12/2026) — Talão do cliente e comanda da cozinha.
+ * Gera o HTML para impressora de talões (80 mm) ou A4. Função pura e testada
+ * (tests/restaurant-kitchen.test.ts). O talão NÃO é fatura: leva sempre
+ * "Documento sem valor fiscal" até existir a integração com faturação certificada.
+ */
+import { CHANNEL_LABEL, PAYMENT_LABEL, type OrderChannel, type PaymentMethod } from "./pos";
+
+export type ReceiptOrder = {
+  number: number;
+  channel: OrderChannel;
+  created_at: string;
+  customer_name: string | null;
+  customer_phone: string | null;
+  delivery_address: string | null;
+  notes: string | null;
+  subtotal: number;
+  discount: number;
+  delivery_fee: number;
+  total: number;
+  payment_status: "pago" | "a_pagar";
+  payment_method: PaymentMethod | null;
+  paid_amount: number | null;
+  change_amount: number | null;
+};
+
+export type ReceiptItem = {
+  name: string;
+  size_name: string | null;
+  half_name: string | null;
+  modifiers: { name: string }[];
+  notes: string | null;
+  quantity: number;
+  line_total: number;
+};
+
+export type ReceiptKind = "cliente" | "cozinha";
+
+export const NON_FISCAL_NOTICE = "Documento sem valor fiscal";
+
+const esc = (s: unknown) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+export function itemDetails(i: Pick<ReceiptItem, "size_name" | "half_name" | "modifiers">): string {
+  return [i.size_name, i.half_name ? `½ ${i.half_name}` : null, ...(i.modifiers ?? []).map((m) => m.name)].filter(Boolean).join(" · ");
+}
+
+export function buildReceiptHtml(o: {
+  kind: ReceiptKind;
+  companyName: string;
+  order: ReceiptOrder;
+  items: ReceiptItem[];
+  money: (n: number) => string;
+  locale: string;
+}): string {
+  const { order, items, money, kind } = o;
+  const when = new Date(order.created_at).toLocaleString(o.locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const lines = items
+    .map((i) => {
+      const det = itemDetails(i);
+      const price = kind === "cliente" ? `<span class="r">${esc(money(Number(i.line_total)))}</span>` : "";
+      return `<div class="item"><div class="row"><span><b>${i.quantity}×</b> ${esc(i.name)}</span>${price}</div>${
+        det ? `<div class="det">${esc(det)}</div>` : ""
+      }${i.notes ? `<div class="note">» ${esc(i.notes)}</div>` : ""}</div>`;
+    })
+    .join("");
+
+  const customer = [
+    order.customer_name ? `<div>Cliente: ${esc(order.customer_name)}</div>` : "",
+    order.customer_phone ? `<div>Tel.: ${esc(order.customer_phone)}</div>` : "",
+    order.channel === "entrega" && order.delivery_address ? `<div>Morada: ${esc(order.delivery_address)}</div>` : "",
+  ].join("");
+
+  const totals =
+    kind === "cliente"
+      ? `<div class="sep"></div>
+<div class="row"><span>Subtotal</span><span class="r">${esc(money(Number(order.subtotal)))}</span></div>
+${Number(order.discount) > 0 ? `<div class="row"><span>Desconto</span><span class="r">−${esc(money(Number(order.discount)))}</span></div>` : ""}
+${Number(order.delivery_fee) > 0 ? `<div class="row"><span>Entrega</span><span class="r">${esc(money(Number(order.delivery_fee)))}</span></div>` : ""}
+<div class="row total"><span>TOTAL</span><span class="r">${esc(money(Number(order.total)))}</span></div>
+<div class="sep"></div>
+${
+  order.payment_status === "pago"
+    ? `<div class="row"><span>Pago${order.payment_method ? ` · ${esc(PAYMENT_LABEL[order.payment_method])}` : ""}</span><span class="r">${esc(
+        money(Number(order.paid_amount ?? order.total)),
+      )}</span></div>${
+        Number(order.change_amount) > 0 ? `<div class="row"><span>Troco</span><span class="r">${esc(money(Number(order.change_amount)))}</span></div>` : ""
+      }`
+    : `<div class="row"><b>A PAGAR${order.channel === "entrega" ? " NA ENTREGA" : ""}</b></div>`
+}
+<div class="foot">${NON_FISCAL_NOTICE}<br>Obrigado e bom apetite!</div>`
+      : "";
+
+  const title = kind === "cozinha" ? "COZINHA" : esc(o.companyName);
+  return `<!DOCTYPE html><html lang="pt"><head><meta charset="utf-8"><title>Pedido ${order.number}</title>
+<style>
+@page { size: 80mm auto; margin: 3mm; }
+* { box-sizing: border-box; }
+body { font-family: ui-monospace, "Courier New", monospace; font-size: 12px; color: #000; margin: 0; width: 74mm; }
+h1 { font-size: 15px; text-align: center; margin: 0 0 2px; }
+.num { font-size: ${kind === "cozinha" ? "34px" : "22px"}; font-weight: 700; text-align: center; margin: 4px 0; }
+.meta { text-align: center; margin-bottom: 4px; }
+.sep { border-top: 1px dashed #000; margin: 6px 0; }
+.row { display: flex; justify-content: space-between; gap: 6px; }
+.r { white-space: nowrap; }
+.item { margin: 4px 0; ${kind === "cozinha" ? "font-size: 15px;" : ""} }
+.det { padding-left: 18px; font-size: ${kind === "cozinha" ? "14px" : "11px"}; }
+.note { padding-left: 18px; font-weight: 700; }
+.total { font-size: 15px; font-weight: 700; margin-top: 2px; }
+.foot { text-align: center; margin-top: 8px; font-size: 11px; }
+.obs { font-weight: 700; margin-top: 4px; }
+</style></head><body>
+<h1>${title}</h1>
+<div class="num">Pedido nº ${order.number}</div>
+<div class="meta">${esc(CHANNEL_LABEL[order.channel])} · ${esc(when)}</div>
+${customer}
+<div class="sep"></div>
+${lines}
+${order.notes ? `<div class="obs">Obs.: ${esc(order.notes)}</div>` : ""}
+${totals}
+</body></html>`;
+}

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bike, Loader2, MapPin, Phone, ShoppingBag, Store, X } from "lucide-react";
+import { Bike, ChefHat, Loader2, MapPin, Phone, Printer, ShoppingBag, Store, X } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { ModuleGuard } from "@/components/ModuleGuard";
 import { StateBox } from "@/components/retail/RetailShell";
@@ -38,6 +38,8 @@ import {
   type PaymentMethod,
 } from "@/lib/restaurant/pos";
 import { canCancelOrder, filterOrders, nextStatusLabel, ordersSummary, type OrdersFilter } from "@/lib/restaurant/orders-view";
+import { printOrder } from "@/lib/restaurant/print";
+import type { ReceiptKind } from "@/lib/restaurant/receipt";
 
 const MANAGER_ROLES = new Set(["manager", "owner", "super_admin"]);
 const CHANNEL_ICON = { balcao: Store, levar: ShoppingBag, entrega: Bike } as const;
@@ -67,7 +69,7 @@ export const Route = createFileRoute("/app/restaurante/pedidos")({
 });
 
 function OrdersPage() {
-  const { effectiveRole, user } = useAuth();
+  const { effectiveRole, user, currentCompanyId } = useAuth();
   const isManager = !!effectiveRole && MANAGER_ROLES.has(effectiveRole);
   const company = useRetailCompany();
   const money = (n: number) => formatMoney(n, company.locale, company.currency);
@@ -90,6 +92,14 @@ function OrdersPage() {
       invalidate();
     },
   });
+
+  const print = async (o: RestaurantOrder, kind: ReceiptKind) => {
+    try {
+      await printOrder({ orderId: o.id, companyId: currentCompanyId!, kind, money, locale: company.locale });
+    } catch (e) {
+      toast.error(orderErrorMessage(e));
+    }
+  };
 
   const filters: { id: OrdersFilter; label: string; n: number }[] = [
     { id: "em_curso", label: "Em curso", n: summary.open },
@@ -218,6 +228,16 @@ function OrdersPage() {
                     </Badge>
                     <span className="text-lg font-bold tabular-nums">{money(Number(o.total))}</span>
                   </div>
+                  {o.status !== "cancelado" && (
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" className="h-10 flex-1" onClick={() => void print(o, "cliente")}>
+                        <Printer className="mr-1 h-4 w-4" /> Talão
+                      </Button>
+                      <Button variant="outline" size="sm" className="h-10 flex-1" onClick={() => void print(o, "cozinha")}>
+                        <ChefHat className="mr-1 h-4 w-4" /> Comanda
+                      </Button>
+                    </div>
+                  )}
                   {o.status !== "cancelado" && o.status !== "entregue" && (
                     <div className="flex flex-wrap gap-2">
                       {o.payment_status === "a_pagar" && (

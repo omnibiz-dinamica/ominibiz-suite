@@ -266,7 +266,7 @@ export const MODULE_CATALOG: Record<
   },
   restaurant_kitchen: {
     label: "Restaurante · Cozinha",
-    description: "Painel de producao da cozinha.",
+    description: "Ecrã da cozinha com pedidos por fazer, tempo de espera e comanda impressa (precisa de Pedidos).",
     addonMonthly: 0,
     included: false,
   },
@@ -425,7 +425,7 @@ export const BUILDING_MATERIALS_ROUTE_MODULES: Array<{ prefix: string; module: M
 export type ModuleTabKey = "general" | "cleaning" | "restaurant" | "building_materials" | "hospitality" | "auto_repair";
 
 /** Módulos do Restaurante já construídos e que o Super Admin pode ligar (30/12/2026). */
-export const RESTAURANT_READY_MODULES: ModuleKey[] = ["restaurant_menu", "restaurant_orders"];
+export const RESTAURANT_READY_MODULES: ModuleKey[] = ["restaurant_menu", "restaurant_orders", "restaurant_kitchen"];
 
 export const MODULE_TABS: Array<{
   key: ModuleTabKey;
@@ -517,6 +517,8 @@ export const ROUTE_MODULES: Array<{ prefix: string; module: ModuleKey }> = [
   // Etapa 2: PDV e Pedidos exigem o módulo de pedidos.
   { prefix: "/app/restaurante/pdv", module: "restaurant_orders" },
   { prefix: "/app/restaurante/pedidos", module: "restaurant_orders" },
+  // Etapa 3: ecrã da cozinha.
+  { prefix: "/app/restaurante/cozinha", module: "restaurant_kitchen" },
 ];
 
 export const RESTAURANT_ROUTE_MODULES: Array<{ prefix: string; module: ModuleKey }> = [

@@ -155,12 +155,14 @@ describe("Restaurante · PDV — não afeta o sistema atual", () => {
     expect(group(base)).toBeUndefined();
     const on = { ...base, enabledModules: [...base.enabledModules, "restaurant_menu", "restaurant_orders"] as NavContext["enabledModules"] };
     expect(group(on)?.items.map((i) => i.to)).toEqual(["/app/restaurante/pdv", "/app/restaurante/pedidos"]);
+    const kitchen = { ...on, enabledModules: [...on.enabledModules, "restaurant_kitchen"] as NavContext["enabledModules"] };
+    expect(group(kitchen)?.items.map((i) => i.to)).toEqual(["/app/restaurante/pdv", "/app/restaurante/pedidos", "/app/restaurante/cozinha"]);
     const lojas = resolveAvailableNavigation(on).groups.find((g) => g.id === "lojas");
     expect(lojas?.items.map((i) => i.to)).toContain("/app/lojas/pdv");
   });
   test("Super Admin consegue ligar só os módulos prontos do Restaurante; outros ramos continuam ocultos", () => {
     expect(MODULE_TABS.map((t) => t.key)).toEqual(["general", "cleaning", "restaurant"]);
-    expect(MODULE_TABS.find((t) => t.key === "restaurant")?.modules).toEqual(["restaurant_menu", "restaurant_orders"]);
+    expect(MODULE_TABS.find((t) => t.key === "restaurant")?.modules).toEqual(["restaurant_menu", "restaurant_orders", "restaurant_kitchen"]);
   });
   test("rotas protegidas pelo módulo de pedidos", () => {
     expect(ROUTE_MODULES.find((r) => r.prefix === "/app/restaurante/pdv")?.module).toBe("restaurant_orders");

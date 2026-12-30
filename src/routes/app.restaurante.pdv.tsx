@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, ChevronUp, ClipboardList, Minus, Pizza, Plus, Search, ShoppingCart, Trash2, UtensilsCrossed } from "lucide-react";
+import { CheckCircle2, ChevronUp, Printer, ClipboardList, Minus, Pizza, Plus, Search, ShoppingCart, Trash2, UtensilsCrossed } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { ModuleGuard } from "@/components/ModuleGuard";
 import { MenuPhoto } from "@/components/restaurant/MenuPhoto";
@@ -29,6 +29,7 @@ import {
   useRestaurantSettings,
 } from "@/lib/restaurant/menu-api";
 import { ORDERS_QK, createOrder, orderErrorMessage } from "@/lib/restaurant/orders-api";
+import { printOrder } from "@/lib/restaurant/print";
 import {
   CHANNEL_LABEL,
   addLine,
@@ -111,7 +112,7 @@ function PdvPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [checkoutKey, setCheckoutKey] = useState(0);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ number: number; change: number | null; channel: OrderChannel; paid: boolean } | null>(null);
+  const [done, setDone] = useState<{ orderId: string; number: number; change: number | null; channel: OrderChannel; paid: boolean } | null>(null);
   const orderKey = useRef<string>(crypto.randomUUID());
 
   const activeCats = (cats.data ?? []).filter((c) => c.active);
@@ -156,7 +157,7 @@ function PdvPage() {
       }).then((r) => ({ r, v })),
     onSuccess: ({ r, v }) => {
       orderKey.current = crypto.randomUUID();
-      setDone({ number: r.number, change: r.change ?? null, channel: v.channel, paid: !!v.payment });
+      setDone({ orderId: r.order_id, number: r.number, change: r.change ?? null, channel: v.channel, paid: !!v.payment });
       setLines([]);
       setCheckoutOpen(false);
       setCartOpen(false);
@@ -400,6 +401,18 @@ function PdvPage() {
                 Troco: <strong className="text-2xl tabular-nums">{money(done.change)}</strong>
               </p>
             )}
+            <Button
+              variant="outline"
+              className="h-12 w-full"
+              onClick={() =>
+                done &&
+                void printOrder({ orderId: done.orderId, companyId: currentCompanyId!, kind: "cliente", money, locale: company.locale }).catch((e) =>
+                  toast.error(orderErrorMessage(e)),
+                )
+              }
+            >
+              <Printer className="mr-2 h-4 w-4" /> Imprimir talão
+            </Button>
             <Button className="h-14 w-full text-base font-semibold" onClick={() => setDone(null)}>
               Novo pedido
             </Button>
