@@ -183,3 +183,30 @@ describe("Restaurante · PDV — não afeta o sistema atual", () => {
     expect(readFileSync("docs/sql/restaurante_etapa2_pedidos_20261230_desfazer.sql", "utf8")).toContain("PARAR: já existem pedidos");
   });
 });
+
+describe("Restaurante · correções do teste real (30/12/2026)", () => {
+  const read = (f: string) => readFileSync(f, "utf8");
+  test("janelas simples usam ModalBody (margens) — categoria, receber, cancelar e sucesso", () => {
+    expect(read("src/routes/app.restaurante.menu.tsx")).toContain('<ModalBody className="space-y-4">');
+    const ped = read("src/routes/app.restaurante.pedidos.tsx");
+    expect(ped.match(/<ModalBody/g)?.length).toBe(2);
+    expect(read("src/routes/app.restaurante.pdv.tsx")).toContain("<ModalBody");
+  });
+  test("carrinho do PDV cabe no ecrã (botão Cobrar visível) e o X do painel não tapa o Limpar", () => {
+    const pdv = read("src/routes/app.restaurante.pdv.tsx");
+    expect(pdv).toContain("lg:h-[calc(100dvh-11rem)]");
+    expect(pdv).toContain('!isDesktop && "pr-16"');
+  });
+  test("fotos usam MenuPhoto (ícone se a imagem não carregar)", () => {
+    for (const f of [
+      "src/routes/app.restaurante.menu.tsx",
+      "src/routes/app.restaurante.pdv.tsx",
+      "src/components/restaurant/ItemConfigurator.tsx",
+      "src/components/restaurant/MenuItemDialog.tsx",
+    ]) {
+      expect(read(f)).toContain("<MenuPhoto");
+      expect(read(f)).not.toMatch(/<img src=\{(photo|shownPhoto)\}/);
+    }
+    expect(read("src/components/restaurant/MenuPhoto.tsx")).toContain("onError");
+  });
+});

@@ -5,12 +5,13 @@ import { toast } from "sonner";
 import { CheckCircle2, ChevronUp, ClipboardList, Minus, Pizza, Plus, Search, ShoppingCart, Trash2, UtensilsCrossed } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { ModuleGuard } from "@/components/ModuleGuard";
+import { MenuPhoto } from "@/components/restaurant/MenuPhoto";
 import { StateBox } from "@/components/retail/RetailShell";
 import { ItemConfigurator, needsConfigurator } from "@/components/restaurant/ItemConfigurator";
 import { CheckoutDialog, type CheckoutValue } from "@/components/restaurant/CheckoutDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, ModalBody } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
@@ -172,7 +173,7 @@ function PdvPage() {
 
   const cartInner = (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
+      <div className={cn("flex items-center justify-between border-b border-border px-4 py-3", !isDesktop && "pr-16")}>
         <h2 className="font-semibold">Pedido</h2>
         {lines.length > 0 && (
           <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setLines([])}>
@@ -309,13 +310,7 @@ function PdvPage() {
                       aria-label={`${item.name}, ${money(p.price)}`}
                     >
                       <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">
-                        {photo ? (
-                          <img src={photo} alt="" loading="lazy" className="h-full w-full object-cover transition group-hover:scale-105" />
-                        ) : (
-                          <div className="flex h-full items-center justify-center text-muted-foreground">
-                            {item.is_pizza ? <Pizza className="h-10 w-10 opacity-50" /> : <UtensilsCrossed className="h-10 w-10 opacity-50" />}
-                          </div>
-                        )}
+                        <MenuPhoto src={photo} isPizza={item.is_pizza} iconClassName="h-10 w-10" className="transition group-hover:scale-105" />
                         {cat?.color && <span className="absolute inset-x-0 top-0 h-1.5" style={{ background: cat.color }} />}
                         {inCart > 0 && (
                           <span className="absolute right-2 top-2 flex h-8 min-w-8 items-center justify-center rounded-full bg-primary px-2 text-sm font-bold text-primary-foreground shadow tabular-nums">
@@ -339,7 +334,7 @@ function PdvPage() {
         </div>
 
         {isDesktop ? (
-          <aside className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm lg:sticky lg:top-4 lg:h-[calc(100dvh-7rem)] lg:self-start">
+          <aside className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm lg:sticky lg:top-4 lg:h-[calc(100dvh-11rem)] lg:min-h-[420px] lg:self-start">
             {cartInner}
           </aside>
         ) : (
@@ -397,22 +392,18 @@ function PdvPage() {
       />
 
       <Dialog open={!!done} onOpenChange={(o) => !o && setDone(null)}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader className="items-center text-center">
-            <CheckCircle2 className="h-12 w-12 text-primary-ink" />
-            <DialogTitle className="text-2xl">Pedido nº {done?.number}</DialogTitle>
-            <DialogDescription>
-              {done ? CHANNEL_LABEL[done.channel] : ""} · {done?.paid ? "pago" : "a pagar"}
-            </DialogDescription>
-          </DialogHeader>
-          {done?.change != null && done.change > 0 && (
-            <p className="text-center text-lg">
-              Troco: <strong className="text-2xl tabular-nums">{money(done.change)}</strong>
-            </p>
-          )}
-          <Button className="h-14 w-full text-base font-semibold" onClick={() => setDone(null)}>
-            Novo pedido
-          </Button>
+        <DialogContent size="sm" className="sm:max-w-sm">
+          <DialogHeader icon={CheckCircle2} title={`Pedido nº ${done?.number ?? ""}`} description={`${done ? CHANNEL_LABEL[done.channel] : ""} · ${done?.paid ? "pago" : "a pagar"}`} />
+          <ModalBody className="space-y-4">
+            {done?.change != null && done.change > 0 && (
+              <p className="text-center text-lg">
+                Troco: <strong className="text-2xl tabular-nums">{money(done.change)}</strong>
+              </p>
+            )}
+            <Button className="h-14 w-full text-base font-semibold" onClick={() => setDone(null)}>
+              Novo pedido
+            </Button>
+          </ModalBody>
         </DialogContent>
       </Dialog>
     </div>

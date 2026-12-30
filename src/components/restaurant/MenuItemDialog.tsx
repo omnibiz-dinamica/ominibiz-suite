@@ -17,6 +17,7 @@ import {
   type ModifierGroup,
 } from "@/lib/restaurant/menu";
 import { menuPhotoUrl, type SaveItemInput } from "@/lib/restaurant/menu-api";
+import { MenuPhoto } from "@/components/restaurant/MenuPhoto";
 
 type SizeRow = { id?: string; name: string; price: string };
 
@@ -124,7 +125,7 @@ export function MenuItemDialog({
                 aria-label={shownPhoto ? "Trocar foto" : "Adicionar foto"}
               >
                 {shownPhoto ? (
-                  <img src={shownPhoto} alt="" className="h-full w-full object-cover" />
+                  <MenuPhoto src={shownPhoto} isPizza={isPizza} loading="eager" />
                 ) : (
                   <span className="flex flex-col items-center gap-1 text-xs">
                     <ImagePlus className="h-7 w-7 opacity-70" /> Adicionar foto

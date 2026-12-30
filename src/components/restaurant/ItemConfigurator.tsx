@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { menuPhotoUrl } from "@/lib/restaurant/menu-api";
+import { MenuPhoto } from "@/components/restaurant/MenuPhoto";
 import type { MenuItem } from "@/lib/restaurant/menu";
 import {
   halfCandidates,
@@ -122,13 +123,7 @@ export function ItemConfigurator({
       <DialogContent className="flex max-h-[94dvh] flex-col gap-0 p-0 sm:max-w-2xl">
         <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border px-5 py-4 text-left">
           <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
-            {photo ? (
-              <img src={photo} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full items-center justify-center text-muted-foreground">
-                <Pizza className="h-6 w-6 opacity-60" />
-              </div>
-            )}
+            <MenuPhoto src={photo} isPizza={item.is_pizza} iconClassName="h-6 w-6" loading="eager" />
           </div>
           <div className="min-w-0">
             <DialogTitle className="text-lg">{item.name}</DialogTitle>

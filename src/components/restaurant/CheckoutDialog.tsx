@@ -86,6 +86,10 @@ export function CheckoutDialog({
     if (!open) return;
     setProblem(null);
   }, [open]);
+  // O aviso some assim que o utilizador corrige algum campo (não fica "preso" até confirmar de novo).
+  useEffect(() => {
+    setProblem(null);
+  }, [channel, phone, address, discountText, feeText, payNow, method, receivedText]);
 
   const discount = canDiscount ? Math.min(parseMoney(discountText) ?? 0, subtotal) : 0;
   const fee = channel === "entrega" ? (parseMoney(feeText) ?? 0) : 0;

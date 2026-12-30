@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ModalBody } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth";
 import { formatMoney, useRetailCompany } from "@/lib/retail";
@@ -286,12 +286,12 @@ function PayDialog({
   });
   return (
     <Dialog open={!!order} onOpenChange={(o) => !o && !pay.isPending && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>Receber pedido #{order?.number}</DialogTitle>
           <DialogDescription>Total: {money(total)}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-3">
+        <ModalBody className="space-y-3">
           <div className="grid grid-cols-2 gap-2">
             {methods.map((m) => (
               <Button key={m} type="button" variant={method === m ? "default" : "outline"} className="h-12" onClick={() => setMethod(m)}>
@@ -315,7 +315,7 @@ function PayDialog({
               </p>
             </div>
           )}
-        </div>
+        </ModalBody>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={pay.isPending}>
             Voltar
@@ -343,7 +343,7 @@ function CancelDialog({ order, onClose, onDone }: { order: RestaurantOrder | nul
   });
   return (
     <Dialog open={!!order} onOpenChange={(o) => !o && !cancel.isPending && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>Cancelar pedido #{order?.number}?</DialogTitle>
           <DialogDescription>
@@ -351,10 +351,10 @@ function CancelDialog({ order, onClose, onDone }: { order: RestaurantOrder | nul
             {order?.payment_status === "pago" ? " Já está pago: lembre-se de devolver o valor ao cliente." : ""}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-1.5">
+        <ModalBody className="space-y-1.5">
           <Label htmlFor="cancel-reason">Motivo</Label>
           <Textarea id="cancel-reason" rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ex.: cliente desistiu" />
-        </div>
+        </ModalBody>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={cancel.isPending}>
             Voltar

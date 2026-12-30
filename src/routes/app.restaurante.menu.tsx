@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Loader2, Pencil, Pizza, Plus, Search, Trash2, UtensilsCrossed } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { ModuleGuard } from "@/components/ModuleGuard";
+import { MenuPhoto } from "@/components/restaurant/MenuPhoto";
 import { StateBox } from "@/components/retail/RetailShell";
 import { MenuItemDialog } from "@/components/restaurant/MenuItemDialog";
 import { ModifierGroupDialog } from "@/components/restaurant/ModifierGroupDialog";
@@ -16,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, ModalBody } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -229,13 +230,7 @@ function ProductsTab({ canEdit }: { canEdit: boolean }) {
             const body = (
               <>
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface-muted">
-                  {photo ? (
-                    <img src={photo} alt="" loading="lazy" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                      {item.is_pizza ? <Pizza className="h-9 w-9 opacity-50" /> : <UtensilsCrossed className="h-9 w-9 opacity-50" />}
-                    </div>
-                  )}
+                  <MenuPhoto src={photo} isPizza={item.is_pizza} />
                   {cat?.color && <span className="absolute inset-x-0 top-0 h-1.5" style={{ background: cat.color }} />}
                   {!item.active && (
                     <Badge variant="secondary" className="absolute right-2 top-2">
@@ -435,12 +430,12 @@ function CategoriesTab() {
       )}
 
       <Dialog open={!!edit} onOpenChange={(o) => !o && !save.isPending && setEdit(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent size="sm">
           <DialogHeader>
             <DialogTitle>{edit?.id ? "Editar categoria" : "Nova categoria"}</DialogTitle>
             <DialogDescription>A cor identifica os botões desta categoria no PDV.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <ModalBody className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="mc-name">Nome</Label>
               <Input id="mc-name" maxLength={80} value={edit?.name ?? ""} onChange={(e) => setEdit((x) => ({ ...x, name: e.target.value }))} />
@@ -476,7 +471,7 @@ function CategoriesTab() {
                 {problem}
               </p>
             )}
-          </div>
+          </ModalBody>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEdit(null)} disabled={save.isPending}>
               Cancelar
