@@ -23,9 +23,12 @@ import {
   payOrder,
   setOrderStatus,
   useOrderItems,
+  useCompanyModuleCheck,
+  useCouriers,
   useRecentOrders,
   type RestaurantOrder,
 } from "@/lib/restaurant/orders-api";
+import { CourierSelect } from "@/components/restaurant/CourierSelect";
 import {
   CHANNEL_LABEL,
   PAYMENT_LABEL,
@@ -75,6 +78,9 @@ function OrdersPage() {
   const money = (n: number) => formatMoney(n, company.locale, company.currency);
   const qc = useQueryClient();
   const orders = useRecentOrders();
+  const couriers = useCouriers();
+  const hasModule = useCompanyModuleCheck();
+  const withCouriers = hasModule("restaurant_couriers");
   const [filter, setFilter] = useState<OrdersFilter>("em_curso");
   const [paying, setPaying] = useState<RestaurantOrder | null>(null);
   const [cancelling, setCancelling] = useState<RestaurantOrder | null>(null);
@@ -187,6 +193,12 @@ function OrdersPage() {
                       {o.delivery_address && (
                         <p className="flex gap-1.5">
                           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {o.delivery_address}
+                          {o.delivery_postal_code ? ` · ${o.delivery_postal_code}` : ""}
+                        </p>
+                      )}
+                      {o.zone_name && (
+                        <p className="pl-5 text-muted-foreground">
+                          Zona {o.zone_name} · taxa {money(Number(o.delivery_fee))}
                         </p>
                       )}
                       {o.customer_phone && (
@@ -228,6 +240,14 @@ function OrdersPage() {
                     </Badge>
                     <span className="text-lg font-bold tabular-nums">{money(Number(o.total))}</span>
                   </div>
+                  {o.channel === "entrega" && withCouriers && o.status !== "cancelado" && o.status !== "entregue" && (
+                    <CourierSelect order={o} couriers={couriers.data ?? []} onDone={invalidate} />
+                  )}
+                  {o.channel === "entrega" && o.courier_name && (!withCouriers || o.status === "entregue") && (
+                    <p className="flex items-center gap-1.5 text-sm">
+                      <Bike className="h-4 w-4" /> {o.courier_name}
+                    </p>
+                  )}
                   {o.status !== "cancelado" && (
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm" className="h-10 flex-1" onClick={() => void print(o, "cliente")}>

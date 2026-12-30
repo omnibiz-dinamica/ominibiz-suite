@@ -28,7 +28,8 @@ import {
   useModifierOptions,
   useRestaurantSettings,
 } from "@/lib/restaurant/menu-api";
-import { ORDERS_QK, createOrder, orderErrorMessage } from "@/lib/restaurant/orders-api";
+import { ORDERS_QK, createOrder, orderErrorMessage, useDeliveryZones } from "@/lib/restaurant/orders-api";
+import { activeZones } from "@/lib/restaurant/delivery";
 import { printOrder } from "@/lib/restaurant/print";
 import {
   CHANNEL_LABEL,
@@ -91,6 +92,7 @@ function PdvPage() {
   const options = useModifierOptions();
   const links = useItemGroupLinks();
   const settings = useRestaurantSettings();
+  const zones = useDeliveryZones();
 
   const menu: MenuData = useMemo(
     () => ({
@@ -151,6 +153,8 @@ function PdvPage() {
           notes: v.notes || undefined,
           discount: v.discount || undefined,
           delivery_fee: v.delivery_fee || undefined,
+          zone_id: v.zone_id ?? undefined,
+          delivery_postal_code: v.delivery_postal_code || undefined,
         },
         payment: v.payment,
         idempotencyKey: orderKey.current,
@@ -385,6 +389,7 @@ function PdvPage() {
         lineCount={lines.length}
         canDiscount={isManager}
         methods={paymentMethodsFor(company.country)}
+        zones={activeZones(zones.data ?? [])}
         money={money}
         saving={submit.isPending}
         error={checkoutError}

@@ -8,6 +8,8 @@ import { useAuth } from "@/lib/auth";
 import { mdb } from "./menu-api";
 import type { CartLine, OrderChannel, OrderStatus, PaymentMethod } from "./pos";
 import { toRpcItems } from "./pos";
+import type { Courier, DeliveryZone } from "./delivery";
+import { isModuleEnabled, type ModuleKey } from "@/lib/locale";
 
 export const ORDERS_QK = "restaurant-orders";
 
@@ -33,6 +35,14 @@ export type RestaurantOrder = {
   cancel_reason: string | null;
   created_by: string | null;
   created_at: string;
+  // Etapa 4 (podem não existir antes do SQL da Etapa 4)
+  zone_id?: string | null;
+  zone_name?: string | null;
+  delivery_postal_code?: string | null;
+  courier_id?: string | null;
+  courier_name?: string | null;
+  dispatched_at?: string | null;
+  delivered_at?: string | null;
 };
 
 export type RestaurantOrderItem = {
@@ -69,6 +79,8 @@ export type CreateOrderInput = {
     notes?: string;
     discount?: number;
     delivery_fee?: number;
+    zone_id?: string;
+    delivery_postal_code?: string;
   };
   payment: { method: PaymentMethod; amount: number } | null;
   idempotencyKey: string;
@@ -140,4 +152,45 @@ export function orderErrorMessage(err: unknown): string {
   if (/restaurant_order/.test(e.message ?? "") && /does not exist|Could not find/.test(e.message ?? ""))
     return "Os pedidos ainda não foram ativados no banco de dados (falta aplicar o SQL da Etapa 2).";
   return e.message || "Erro ao gravar";
+}
+
+/* ------------------------------------------------------------------ Etapa 4: zonas e entregadores */
+
+export const useDeliveryZones = () => useCompanyTable<DeliveryZone>("restaurant_delivery_zones", ["sort_order", "name"]);
+export const useCouriers = () => useCompanyTable<Courier>("restaurant_couriers", ["name"]);
+
+function useCompanyTable<T>(table: string, order: string[]) {
+  const { currentCompanyId } = useAuth();
+  return useQuery({
+    queryKey: [ORDERS_QK, table, currentCompanyId],
+    enabled: !!currentCompanyId,
+    queryFn: async () => {
+      let q = mdb(table).select("*").eq("company_id", currentCompanyId!);
+      for (const c of order) q = q.order(c, { ascending: true });
+      const { data, error } = await q;
+      // Tabela ainda não criada (SQL da Etapa 4 por aplicar) ou módulo desligado: lista vazia.
+      if (error) {
+        if (/does not exist|Could not find/.test(error.message ?? "")) return [] as T[];
+        throw error;
+      }
+      return (data ?? []) as T[];
+    },
+  });
+}
+
+export const assignCourier = (orderId: string, courierId: string | null) =>
+  call<{ courier?: string }>("restaurant_order_assign_courier", { _order_id: orderId, _courier_id: courierId });
+
+/** Módulos ligados na empresa atual (mesma leitura/cache do ModuleGuard). */
+export function useCompanyModuleCheck() {
+  const { currentCompanyId } = useAuth();
+  const { data } = useQuery({
+    queryKey: ["module-guard-company", currentCompanyId],
+    enabled: !!currentCompanyId,
+    queryFn: async () => {
+      const { data } = await mdb("companies").select("id, enabled_modules").eq("id", currentCompanyId!).maybeSingle();
+      return data as { id: string; enabled_modules?: string[] | null } | null;
+    },
+  });
+  return (m: ModuleKey) => isModuleEnabled(data?.enabled_modules ?? [], m);
 }

@@ -95,10 +95,18 @@ export const RESTAURANT_READY_PATHS = new Set<string>([
   "/app/restaurante/pdv",
   "/app/restaurante/pedidos",
   "/app/restaurante/cozinha",
+  "/app/restaurante/delivery",
   "/app/restaurante/menu",
+  "/app/restaurante/entregadores",
+  "/app/restaurante/zonas",
 ]);
 /** Ecrãs do Restaurante que o funcionário opera (Etapa 2): PDV e Pedidos. */
-const RESTAURANT_EMPLOYEE_PATHS = new Set<string>(["/app/restaurante/pdv", "/app/restaurante/pedidos", "/app/restaurante/cozinha"]);
+const RESTAURANT_EMPLOYEE_PATHS = new Set<string>([
+  "/app/restaurante/pdv",
+  "/app/restaurante/pedidos",
+  "/app/restaurante/cozinha",
+  "/app/restaurante/delivery",
+]);
 
 /** ADR-033 — Material de Construção. Itens só aparecem com o módulo ativo. */
 const BUILDING_MATERIALS_ITEMS: NavItem[] = [

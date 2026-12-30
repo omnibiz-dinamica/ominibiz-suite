@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { parseMoney } from "@/lib/restaurant/menu";
+import { minOrderShortfall, zoneForPostal, type DeliveryZone } from "@/lib/restaurant/delivery";
 import {
   CHANNEL_LABEL,
   PAYMENT_LABEL,
@@ -25,6 +26,8 @@ export type CheckoutValue = {
   notes: string;
   discount: number;
   delivery_fee: number;
+  zone_id: string | null;
+  delivery_postal_code: string;
   payment: { method: PaymentMethod; amount: number } | null;
 };
 
@@ -53,6 +56,7 @@ export function CheckoutDialog({
   lineCount,
   canDiscount,
   methods,
+  zones = [],
   money,
   saving,
   error,
@@ -64,6 +68,8 @@ export function CheckoutDialog({
   lineCount: number;
   canDiscount: boolean;
   methods: PaymentMethod[];
+  /** Zonas ativas (Etapa 4). Vazio = taxa escrita à mão, como antes. */
+  zones?: DeliveryZone[];
   money: (n: number) => string;
   saving: boolean;
   error: string | null;
@@ -77,6 +83,10 @@ export function CheckoutDialog({
   const [notes, setNotes] = useState("");
   const [discountText, setDiscountText] = useState("");
   const [feeText, setFeeText] = useState("");
+  const [postal, setPostal] = useState("");
+  const [zoneId, setZoneId] = useState<string | null>(null);
+  const useZones = zones.length > 0;
+  const zone = useZones ? (zones.find((z) => z.id === zoneId) ?? null) : null;
   const [payNow, setPayNow] = useState(true);
   const [method, setMethod] = useState<PaymentMethod>("dinheiro");
   const [receivedText, setReceivedText] = useState("");
@@ -89,10 +99,11 @@ export function CheckoutDialog({
   // O aviso some assim que o utilizador corrige algum campo (não fica "preso" até confirmar de novo).
   useEffect(() => {
     setProblem(null);
-  }, [channel, phone, address, discountText, feeText, payNow, method, receivedText]);
+  }, [channel, phone, address, discountText, feeText, payNow, method, receivedText, zoneId, postal]);
 
   const discount = canDiscount ? Math.min(parseMoney(discountText) ?? 0, subtotal) : 0;
-  const fee = channel === "entrega" ? (parseMoney(feeText) ?? 0) : 0;
+  const fee = channel === "entrega" ? (useZones ? Number(zone?.fee ?? 0) : (parseMoney(feeText) ?? 0)) : 0;
+  const shortfall = channel === "entrega" ? minOrderShortfall(zone, subtotal - discount) : 0;
   const total = Math.round((subtotal - discount + fee) * 100) / 100;
   const received = method === "dinheiro" ? (receivedText.trim() ? (parseMoney(receivedText) ?? NaN) : total) : total;
   const change = changeFor(total, received);
@@ -100,7 +111,9 @@ export function CheckoutDialog({
   const confirm = () => {
     let p = checkoutProblem({ channel, phone, address, lines: lineCount });
     if (!p && canDiscount && discountText.trim() && parseMoney(discountText) === null) p = "Desconto inválido.";
-    if (!p && channel === "entrega" && feeText.trim() && parseMoney(feeText) === null) p = "Taxa de entrega inválida.";
+    if (!p && channel === "entrega" && !useZones && feeText.trim() && parseMoney(feeText) === null) p = "Taxa de entrega inválida.";
+    if (!p && channel === "entrega" && useZones && !zone) p = "Escolha a zona de entrega.";
+    if (!p && shortfall > 0) p = `Faltam ${money(shortfall)} para o pedido mínimo da zona ${zone?.name ?? ""}.`;
     if (!p && payNow && change === null) p = `O valor recebido não chega para o total (${money(total)}).`;
     setProblem(p);
     if (p) return;
@@ -112,6 +125,8 @@ export function CheckoutDialog({
       notes: notes.trim(),
       discount,
       delivery_fee: fee,
+      zone_id: channel === "entrega" && zone ? zone.id : null,
+      delivery_postal_code: channel === "entrega" ? postal.trim() : "",
       payment: payNow ? { method, amount: method === "dinheiro" ? received : total } : null,
     });
   };
@@ -155,9 +170,49 @@ export function CheckoutDialog({
                   <Textarea id="co-address" rows={2} maxLength={300} value={address} onChange={(e) => setAddress(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="co-fee">Taxa de entrega</Label>
-                  <Input id="co-fee" className="h-12 tabular-nums" inputMode="decimal" value={feeText} onChange={(e) => setFeeText(e.target.value)} placeholder="0,00" />
+                  <Label htmlFor="co-postal">Código postal</Label>
+                  <Input
+                    id="co-postal"
+                    className="h-12"
+                    maxLength={20}
+                    value={postal}
+                    placeholder="Ex.: 1000-001"
+                    onChange={(e) => {
+                      setPostal(e.target.value);
+                      const z = zoneForPostal(zones, e.target.value);
+                      if (z) setZoneId(z.id);
+                    }}
+                  />
                 </div>
+                {useZones ? (
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label>Zona de entrega</Label>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                      {zones.map((z) => (
+                        <Big key={z.id} selected={zoneId === z.id} onClick={() => setZoneId(z.id)}>
+                          <span className="flex flex-col leading-tight">
+                            <span>{z.name}</span>
+                            <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                              {money(Number(z.fee))}
+                              {z.eta_minutes ? ` · ${z.eta_minutes} min` : ""}
+                            </span>
+                          </span>
+                        </Big>
+                      ))}
+                    </div>
+                    {zone && Number(zone.min_order) > 0 && (
+                      <p className={cn("text-xs", shortfall > 0 ? "text-destructive" : "text-muted-foreground")}>
+                        Pedido mínimo nesta zona: {money(Number(zone.min_order))}
+                        {shortfall > 0 ? ` (faltam ${money(shortfall)})` : ""}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="co-fee">Taxa de entrega</Label>
+                    <Input id="co-fee" className="h-12 tabular-nums" inputMode="decimal" value={feeText} onChange={(e) => setFeeText(e.target.value)} placeholder="0,00" />
+                  </div>
+                )}
               </>
             )}
             {canDiscount && (

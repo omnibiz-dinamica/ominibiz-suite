@@ -22,6 +22,9 @@ export type ReceiptOrder = {
   payment_method: PaymentMethod | null;
   paid_amount: number | null;
   change_amount: number | null;
+  zone_name?: string | null;
+  delivery_postal_code?: string | null;
+  courier_name?: string | null;
 };
 
 export type ReceiptItem = {
@@ -74,7 +77,11 @@ export function buildReceiptHtml(o: {
   const customer = [
     order.customer_name ? `<div>Cliente: ${esc(order.customer_name)}</div>` : "",
     order.customer_phone ? `<div>Tel.: ${esc(order.customer_phone)}</div>` : "",
-    order.channel === "entrega" && order.delivery_address ? `<div>Morada: ${esc(order.delivery_address)}</div>` : "",
+    order.channel === "entrega" && order.delivery_address
+      ? `<div>Morada: ${esc(order.delivery_address)}${order.delivery_postal_code ? ` · ${esc(order.delivery_postal_code)}` : ""}</div>`
+      : "",
+    order.channel === "entrega" && order.zone_name ? `<div>Zona: ${esc(order.zone_name)}</div>` : "",
+    order.channel === "entrega" && order.courier_name ? `<div>Entregador: ${esc(order.courier_name)}</div>` : "",
   ].join("");
 
   const totals =

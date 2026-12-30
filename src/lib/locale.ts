@@ -272,19 +272,19 @@ export const MODULE_CATALOG: Record<
   },
   restaurant_delivery: {
     label: "Restaurante · Delivery",
-    description: "Entregas e acompanhamento.",
+    description: "Quadro das entregas: prontas para sair, em rota e entregues, com morada no mapa (precisa de Pedidos).",
     addonMonthly: 0,
     included: false,
   },
   restaurant_couriers: {
     label: "Restaurante · Entregadores",
-    description: "Gestao de entregadores.",
+    description: "Cadastro de entregadores e atribuição a cada entrega.",
     addonMonthly: 0,
     included: false,
   },
   restaurant_delivery_zones: {
     label: "Restaurante · Zonas de Entrega",
-    description: "Zonas, raios e taxas.",
+    description: "Zonas por código postal com taxa, pedido mínimo e tempo estimado, aplicados no PDV.",
     addonMonthly: 0,
     included: false,
   },
@@ -425,7 +425,14 @@ export const BUILDING_MATERIALS_ROUTE_MODULES: Array<{ prefix: string; module: M
 export type ModuleTabKey = "general" | "cleaning" | "restaurant" | "building_materials" | "hospitality" | "auto_repair";
 
 /** Módulos do Restaurante já construídos e que o Super Admin pode ligar (30/12/2026). */
-export const RESTAURANT_READY_MODULES: ModuleKey[] = ["restaurant_menu", "restaurant_orders", "restaurant_kitchen"];
+export const RESTAURANT_READY_MODULES: ModuleKey[] = [
+  "restaurant_menu",
+  "restaurant_orders",
+  "restaurant_kitchen",
+  "restaurant_delivery",
+  "restaurant_couriers",
+  "restaurant_delivery_zones",
+];
 
 export const MODULE_TABS: Array<{
   key: ModuleTabKey;
@@ -519,6 +526,10 @@ export const ROUTE_MODULES: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: "/app/restaurante/pedidos", module: "restaurant_orders" },
   // Etapa 3: ecrã da cozinha.
   { prefix: "/app/restaurante/cozinha", module: "restaurant_kitchen" },
+  // Etapa 4: entregas.
+  { prefix: "/app/restaurante/delivery", module: "restaurant_delivery" },
+  { prefix: "/app/restaurante/entregadores", module: "restaurant_couriers" },
+  { prefix: "/app/restaurante/zonas", module: "restaurant_delivery_zones" },
 ];
 
 export const RESTAURANT_ROUTE_MODULES: Array<{ prefix: string; module: ModuleKey }> = [

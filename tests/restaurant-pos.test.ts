@@ -162,7 +162,14 @@ describe("Restaurante · PDV — não afeta o sistema atual", () => {
   });
   test("Super Admin consegue ligar só os módulos prontos do Restaurante; outros ramos continuam ocultos", () => {
     expect(MODULE_TABS.map((t) => t.key)).toEqual(["general", "cleaning", "restaurant"]);
-    expect(MODULE_TABS.find((t) => t.key === "restaurant")?.modules).toEqual(["restaurant_menu", "restaurant_orders", "restaurant_kitchen"]);
+    expect(MODULE_TABS.find((t) => t.key === "restaurant")?.modules).toEqual([
+      "restaurant_menu",
+      "restaurant_orders",
+      "restaurant_kitchen",
+      "restaurant_delivery",
+      "restaurant_couriers",
+      "restaurant_delivery_zones",
+    ]);
   });
   test("rotas protegidas pelo módulo de pedidos", () => {
     expect(ROUTE_MODULES.find((r) => r.prefix === "/app/restaurante/pdv")?.module).toBe("restaurant_orders");

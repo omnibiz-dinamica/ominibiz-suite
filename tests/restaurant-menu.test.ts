@@ -136,6 +136,19 @@ describe("Restaurante · Menu — não afeta o sistema atual", () => {
     };
     // Etapas 2–3: PDV, Pedidos e Cozinha aparecem com os módulos; Mesas/Delivery continuam escondidos.
     expect(group(all)?.items.map((i) => i.to)).toEqual(["/app/restaurante/pdv", "/app/restaurante/pedidos", "/app/restaurante/cozinha", "/app/restaurante/menu"]);
+    const delivery = {
+      ...all,
+      enabledModules: [...all.enabledModules, "restaurant_delivery", "restaurant_couriers", "restaurant_delivery_zones"] as NavContext["enabledModules"],
+    };
+    expect(group(delivery)?.items.map((i) => i.to)).toEqual([
+      "/app/restaurante/pdv",
+      "/app/restaurante/pedidos",
+      "/app/restaurante/cozinha",
+      "/app/restaurante/delivery",
+      "/app/restaurante/menu",
+      "/app/restaurante/entregadores",
+      "/app/restaurante/zonas",
+    ]);
   });
 
   test("rota protegida pelo módulo (menu + ModuleGuard)", () => {
