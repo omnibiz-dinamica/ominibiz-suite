@@ -88,6 +88,12 @@ export const Route = createFileRoute("/api/public/mobile/punch")({
               app_version: request.headers.get("App-Version"),
             },
           };
+          // Na saída, a tarefa do registo é dada como concluída a seguir — como faz o site.
+          let stopTaskId: string | null = null;
+          if (input.op === "stop" && input.timeEntryId) {
+            const { data: entry } = await supabase.from("time_entries").select("task_id").eq("id", input.timeEntryId).maybeSingle();
+            stopTaskId = entry?.task_id ?? null;
+          }
           const call =
             input.op === "start"
               ? supabase.rpc("punch_start_v2", { p_input: payload })
@@ -101,12 +107,22 @@ export const Route = createFileRoute("/api/public/mobile/punch")({
           const parsed = RpcResult.safeParse(data ?? {});
           const result = parsed.success ? parsed.data : {};
           const entryId = result.data?.time_entry_id;
+          let taskCompleted: boolean | undefined;
+          if (input.op === "stop" && result.success === true) {
+            taskCompleted = false;
+            if (stopTaskId) {
+              // As regras de conclusão ficam em task_transition; se recusar, o ponto fica fechado na mesma.
+              const { error: transitionError } = await supabase.rpc("task_transition", { _task_id: stopTaskId, _action: "concluir" });
+              taskCompleted = !transitionError;
+            }
+          }
           return {
             success: result.success === true,
             code: result.code ?? "UNKNOWN",
             message: result.message ?? null,
             timeEntryId: entryId && UUID.test(entryId) ? entryId : null,
             distanceM: result.data?.distance_m ?? null,
+            ...(taskCompleted === undefined ? {} : { taskCompleted }),
           };
         },
       }),

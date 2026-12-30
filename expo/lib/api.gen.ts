@@ -35,6 +35,68 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
   return value;
 }
 
+export interface AddDeliveryPhotoInput {
+  taskId: string;
+  kind: "antes" | "depois";
+  path: string;
+}
+export interface AddDeliveryPhotoOutput {
+  status: "nenhum" | "rascunho" | "enviado" | "__unknown__";
+  canEdit: boolean;
+  maxPhotos: number;
+  before: {
+    path: string;
+    url: string | null;
+  }[];
+  after: {
+    path: string;
+    url: string | null;
+  }[];
+  notes: string | null;
+}
+/** Junta ao rascunho uma foto já enviada pela ligação de createDeliveryPhotoUpload. */
+export function addDeliveryPhoto(input: AddDeliveryPhotoInput): Promise<AddDeliveryPhotoOutput> {
+  const { taskId, ...rest } = input;
+  return api.put<AddDeliveryPhotoOutput>(`/api/public/mobile/delivery-photos/${encodeURIComponent(String(taskId))}`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["nenhum","rascunho","enviado"]}}}) as AddDeliveryPhotoOutput);
+}
+
+export interface CreateDeliveryPhotoUploadInput {
+  taskId: string;
+  kind: "antes" | "depois";
+}
+export interface CreateDeliveryPhotoUploadOutput {
+  path: string;
+  uploadUrl: string;
+}
+/** Ligação de envio para uma foto (antes/depois) do relatório de entrega. A foto só conta depois de addDeliveryPhoto. */
+export function createDeliveryPhotoUpload(input: CreateDeliveryPhotoUploadInput): Promise<CreateDeliveryPhotoUploadOutput> {
+  const { taskId, ...rest } = input;
+  return api.post<CreateDeliveryPhotoUploadOutput>(`/api/public/mobile/delivery-photos/${encodeURIComponent(String(taskId))}`, rest);
+}
+
+export interface GetDeliveryReportInput {
+  taskId: string;
+}
+export interface GetDeliveryReportOutput {
+  status: "nenhum" | "rascunho" | "enviado" | "__unknown__";
+  canEdit: boolean;
+  maxPhotos: number;
+  before: {
+    path: string;
+    url: string | null;
+  }[];
+  after: {
+    path: string;
+    url: string | null;
+  }[];
+  notes: string | null;
+}
+/** Fotos e observações do relatório de entrega de uma tarefa (vazio enquanto não houver rascunho). */
+export function getDeliveryReport(input: GetDeliveryReportInput): Promise<GetDeliveryReportOutput> {
+  const { taskId, ...rest } = input;
+  return api.get<GetDeliveryReportOutput>(`/api/public/mobile/delivery/${encodeURIComponent(String(taskId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"status":{"enum":["nenhum","rascunho","enviado"]}}}) as GetDeliveryReportOutput);
+}
+
 export interface GetMeOutput {
   id: string;
   fullName: string | null;
@@ -236,8 +298,58 @@ export interface PunchActionOutput {
   message: string | null;
   timeEntryId: string | null;
   distanceM: number | null;
+  taskCompleted?: boolean;
 }
 /** Entrada, pausa, retomada ou saída, com a leitura de GPS do telemóvel. As regras ficam na base de dados. */
 export function punchAction(input: PunchActionInput): Promise<PunchActionOutput> {
   return api.post<PunchActionOutput>(`/api/public/mobile/punch`, input);
+}
+
+export interface RemoveDeliveryPhotoInput {
+  taskId: string;
+  kind: "antes" | "depois";
+  path: string;
+}
+export interface RemoveDeliveryPhotoOutput {
+  status: "nenhum" | "rascunho" | "enviado" | "__unknown__";
+  canEdit: boolean;
+  maxPhotos: number;
+  before: {
+    path: string;
+    url: string | null;
+  }[];
+  after: {
+    path: string;
+    url: string | null;
+  }[];
+  notes: string | null;
+}
+/** Retira uma foto do rascunho do relatório de entrega e apaga o ficheiro. */
+export function removeDeliveryPhoto(input: RemoveDeliveryPhotoInput): Promise<RemoveDeliveryPhotoOutput> {
+  const { taskId, ...rest } = input;
+  return api.delete<RemoveDeliveryPhotoOutput>(`/api/public/mobile/delivery-photos/${encodeURIComponent(String(taskId))}` + "?input=" + encodeURIComponent(JSON.stringify(rest))).then((data) => _knownEnums(data, {"props":{"status":{"enum":["nenhum","rascunho","enviado"]}}}) as RemoveDeliveryPhotoOutput);
+}
+
+export interface UpdateDeliveryNotesInput {
+  taskId: string;
+  notes: string;
+}
+export interface UpdateDeliveryNotesOutput {
+  status: "nenhum" | "rascunho" | "enviado" | "__unknown__";
+  canEdit: boolean;
+  maxPhotos: number;
+  before: {
+    path: string;
+    url: string | null;
+  }[];
+  after: {
+    path: string;
+    url: string | null;
+  }[];
+  notes: string | null;
+}
+/** Guarda as observações do rascunho do relatório de entrega. */
+export function updateDeliveryNotes(input: UpdateDeliveryNotesInput): Promise<UpdateDeliveryNotesOutput> {
+  const { taskId, ...rest } = input;
+  return api.patch<UpdateDeliveryNotesOutput>(`/api/public/mobile/delivery/${encodeURIComponent(String(taskId))}`, rest).then((data) => _knownEnums(data, {"props":{"status":{"enum":["nenhum","rascunho","enviado"]}}}) as UpdateDeliveryNotesOutput);
 }

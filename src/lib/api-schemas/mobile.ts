@@ -78,6 +78,8 @@ export const PunchActionResult = z.object({
   message: z.string().nullable(),
   timeEntryId: z.uuid().nullable(),
   distanceM: z.number().nullable(),
+  /** Só na saída: falso quando o ponto fechou mas a tarefa não pôde ser dada como concluída. */
+  taskCompleted: z.boolean().optional(),
 });
 
 export const PunchRecord = z.object({
@@ -120,4 +122,23 @@ export const DocumentItem = z.object({
   validFrom: DayKey.nullable(),
   validUntil: DayKey.nullable(),
   status: z.string(),
+});
+
+export const DeliveryPhotoKind = z.enum(["antes", "depois"]);
+
+export const DeliveryPhoto = z.object({
+  path: z.string(),
+  /** Ligação temporária para mostrar a foto; null quando o ficheiro não está disponível. */
+  url: z.url().nullable(),
+});
+
+/** Parte do relatório de entrega que a app móvel trata: fotos e observações. */
+export const DeliveryReportView = z.object({
+  status: DeliveryStatus,
+  /** Falso depois de enviado: o relatório fica só para consulta. */
+  canEdit: z.boolean(),
+  maxPhotos: z.number().int().positive(),
+  before: z.array(DeliveryPhoto),
+  after: z.array(DeliveryPhoto),
+  notes: z.string().nullable(),
 });

@@ -17,8 +17,11 @@ import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
+import { AccountProvider } from "../lib/account";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
-import { navigationThemes, useAppColorScheme } from "../lib/theme";
+import { useSession } from "../lib/supabase-auth";
+import { accent } from "../lib/tabs";
+import { navigationThemes, palette, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
@@ -58,6 +61,19 @@ export const unstable_settings = {
 export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
+  const { session, loading: sessionLoading } = useSession();
+  const signedIn = !!session;
+  const colors = palette[scheme];
+  // Cabeçalho dos ecrãs abertos por cima das abas (tarefa, recibos, documentos, privacidade).
+  const pushed = {
+    headerShown: true,
+    headerBackTitle: "Voltar",
+    headerShadowVisible: false,
+    headerTintColor: accent[scheme],
+    headerTitleStyle: { color: colors.foreground },
+    headerStyle: Platform.OS === "web" ? { backgroundColor: colors.background } : undefined,
+    contentStyle: { backgroundColor: colors.background },
+  };
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
@@ -72,7 +88,8 @@ export default function RootLayout() {
   }, [scheme]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady) return null;
+  // E a leitura da sessão guardada no telemóvel, para não piscar o ecrã de entrada a quem já a tem.
+  if (!entranceReady || sessionLoading) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -88,12 +105,25 @@ export default function RootLayout() {
                 <StatusBar style="auto" />
                 <ExpandHost>
                   <LovableApiGate>
-                    <Stack
-                      screenOptions={{
-                        headerShown: false,
-                        ...platformStackOptions,
-                      }}
-                    />
+                    <AccountProvider signedIn={signedIn}>
+                      <Stack
+                        screenOptions={{
+                          headerShown: false,
+                          ...platformStackOptions,
+                        }}
+                      >
+                        <Stack.Protected guard={signedIn}>
+                          <Stack.Screen name="(tabs)" />
+                          <Stack.Screen name="task/[id]" options={{ ...pushed, title: "Tarefa" }} />
+                          <Stack.Screen name="payslips" options={{ ...pushed, title: "Recibos" }} />
+                          <Stack.Screen name="documents" options={{ ...pushed, title: "Documentos" }} />
+                        </Stack.Protected>
+                        <Stack.Protected guard={!signedIn}>
+                          <Stack.Screen name="sign-in" />
+                        </Stack.Protected>
+                        <Stack.Screen name="privacy-policy" options={{ ...pushed, title: "Política de privacidade" }} />
+                      </Stack>
+                    </AccountProvider>
                   </LovableApiGate>
                 </ExpandHost>
                 <ToastHost />

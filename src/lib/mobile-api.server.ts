@@ -94,3 +94,67 @@ export async function deliveryInfo(supabase: SupabaseClient<Database>, taskIds: 
   }
   return out;
 }
+
+const DELIVERY_LINK_SECONDS = 60 * 30;
+
+export interface DeliveryRow {
+  id: string;
+  company_id: string;
+  status: string;
+  before_paths: string[];
+  after_paths: string[];
+  notes: string | null;
+}
+
+const DELIVERY_COLUMNS = "id, company_id, status, before_paths, after_paths, notes";
+
+/** Empresa da tarefa (a leitura respeita as permissões de quem chama); null quando não existe ou não é visível. */
+export async function deliveryTaskCompany(supabase: SupabaseClient<Database>, taskId: string): Promise<string | null> {
+  const { data, error } = await supabase.from("tasks").select("company_id").eq("id", taskId).is("deleted_at", null).maybeSingle();
+  if (error) throw error;
+  return data?.company_id ?? null;
+}
+
+export async function readDeliveryRow(supabase: SupabaseClient<Database>, taskId: string): Promise<DeliveryRow | null> {
+  const { data, error } = await supabase.from("task_delivery_reports").select(DELIVERY_COLUMNS).eq("task_id", taskId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+/** Rascunho do relatório, criado na primeira foto ou observação — como ensureDeliveryDraft() do site. */
+export async function ensureDeliveryRow(supabase: SupabaseClient<Database>, taskId: string, companyId: string): Promise<DeliveryRow> {
+  const existing = await readDeliveryRow(supabase, taskId);
+  if (existing) return existing;
+  const { data, error } = await supabase
+    .from("task_delivery_reports")
+    .insert({ task_id: taskId, company_id: companyId })
+    .select(DELIVERY_COLUMNS)
+    .single();
+  if (error) {
+    // Outro aparelho pode ter criado ao mesmo tempo: lê de novo.
+    const again = await readDeliveryRow(supabase, taskId);
+    if (again) return again;
+    throw error;
+  }
+  return data;
+}
+
+/** Forma devolvida à app: fotos com ligação temporária e observações. */
+export async function deliveryView(supabase: SupabaseClient<Database>, row: DeliveryRow | null, maxPhotos: number) {
+  const paths = row ? [...row.before_paths, ...row.after_paths] : [];
+  const urls = new Map<string, string>();
+  if (paths.length > 0) {
+    const { data } = await supabase.storage.from("task-delivery").createSignedUrls(paths, DELIVERY_LINK_SECONDS);
+    for (const item of data ?? []) if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
+  }
+  const photo = (path: string) => ({ path, url: urls.get(path) ?? null });
+  const sent = row?.status === "enviado";
+  return {
+    status: sent ? ("enviado" as const) : row ? ("rascunho" as const) : ("nenhum" as const),
+    canEdit: !sent,
+    maxPhotos,
+    before: (row?.before_paths ?? []).map(photo),
+    after: (row?.after_paths ?? []).map(photo),
+    notes: row?.notes ?? null,
+  };
+}

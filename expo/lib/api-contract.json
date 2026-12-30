@@ -3,6 +3,301 @@
   "unknownEnumValue": "__unknown__",
   "operations": [
     {
+      "name": "addDeliveryPhoto",
+      "method": "PUT",
+      "path": "/api/public/mobile/delivery-photos/$taskId",
+      "file": "src/routes/api/public/mobile/delivery-photos.$taskId.ts",
+      "summary": "Junta ao rascunho uma foto já enviada pela ligação de createDeliveryPhotoUpload.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "antes",
+              "depois"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "taskId",
+          "kind",
+          "path"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "nenhum",
+              "rascunho",
+              "enviado"
+            ]
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "maxPhotos": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "canEdit",
+          "maxPhotos",
+          "before",
+          "after",
+          "notes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "createDeliveryPhotoUpload",
+      "method": "POST",
+      "path": "/api/public/mobile/delivery-photos/$taskId",
+      "file": "src/routes/api/public/mobile/delivery-photos.$taskId.ts",
+      "summary": "Ligação de envio para uma foto (antes/depois) do relatório de entrega. A foto só conta depois de addDeliveryPhoto.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "antes",
+              "depois"
+            ]
+          }
+        },
+        "required": [
+          "taskId",
+          "kind"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "uploadUrl": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "path",
+          "uploadUrl"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "getDeliveryReport",
+      "method": "GET",
+      "path": "/api/public/mobile/delivery/$taskId",
+      "file": "src/routes/api/public/mobile/delivery.$taskId.ts",
+      "summary": "Fotos e observações do relatório de entrega de uma tarefa (vazio enquanto não houver rascunho).",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "taskId"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "nenhum",
+              "rascunho",
+              "enviado"
+            ]
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "maxPhotos": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "canEdit",
+          "maxPhotos",
+          "before",
+          "after",
+          "notes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getMe",
       "method": "GET",
       "path": "/api/public/mobile/me",
@@ -1192,6 +1487,9 @@
                 "type": "null"
               }
             ]
+          },
+          "taskCompleted": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1203,22 +1501,279 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "removeDeliveryPhoto",
+      "method": "DELETE",
+      "path": "/api/public/mobile/delivery-photos/$taskId",
+      "file": "src/routes/api/public/mobile/delivery-photos.$taskId.ts",
+      "summary": "Retira uma foto do rascunho do relatório de entrega e apaga o ficheiro.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "antes",
+              "depois"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "taskId",
+          "kind",
+          "path"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "nenhum",
+              "rascunho",
+              "enviado"
+            ]
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "maxPhotos": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "canEdit",
+          "maxPhotos",
+          "before",
+          "after",
+          "notes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "updateDeliveryNotes",
+      "method": "PATCH",
+      "path": "/api/public/mobile/delivery/$taskId",
+      "file": "src/routes/api/public/mobile/delivery.$taskId.ts",
+      "summary": "Guarda as observações do rascunho do relatório de entrega.",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "taskId",
+          "notes"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "nenhum",
+              "rascunho",
+              "enviado"
+            ]
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "maxPhotos": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "before": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "after": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "path",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "canEdit",
+          "maxPhotos",
+          "before",
+          "after",
+          "notes"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "sources": {
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/integrations/supabase/client.server.ts": "sha256:ebf9b89460a79ca8ea7f93d895b7d5746324ef1e685080448b98e6d493f72718",
-    "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
-    "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
-    "src/lib/api-schemas/mobile.ts": "sha256:d332cb6fc25399ca862e435acbf2b3c0d7e41ba0530309486b12d3f613076bf5",
-    "src/lib/mobile-api.server.ts": "sha256:363552311acb07c27cf44e62af5234d4dd38f1ee671aa45d402a17a9a7631ea8",
+    "src/lib/api-auth.server.ts": "sha256:c12e6943f3a7e396340aff50f630e1f78ec789352ce58ed69c778f0b11e953cc",
+    "src/lib/api-route.ts": "sha256:fabfcda897ac0e5479e85ec6c8ea0939a3d89058eb8966cede6b41ce746247c0",
+    "src/lib/api-schemas/mobile.ts": "sha256:c3721a5bae191c07af543d59d26f2eb4599217fc3dff23d681a9fb10e679a0cf",
+    "src/lib/mobile-api.server.ts": "sha256:26c7216ebf7fed5587ca8f8e8c8bc0d528be2a31dbab6b7807d4b09ea7b4a20e",
+    "src/lib/mobile-delivery.ts": "sha256:4a46bb7244cb84c74b8145ac15347442af60b30a5a3ac75a635a9f2908ae709d",
+    "src/lib/supabase-auth-api.server.ts": "sha256:ef4eb2aba0cab401a98c3f07bc1e8b3a748971547d926c8e2f48db452efbd640",
+    "src/lib/tasks/delivery-report.ts": "sha256:78157d55dab7dfd6ed388dfa3509c0145150008f4352f5a25a73ab4144396ccc",
+    "src/routes/api/public/mobile/delivery-photos.$taskId.ts": "sha256:c797a2d1ceeb7d5d8ea74d654b15c4ec91ecb075eaeaed3a7b665a748e4770de",
+    "src/routes/api/public/mobile/delivery.$taskId.ts": "sha256:199a10ff20a7d3fe93907f7288f96f24ad520151af0fa44749f814fc1abe7e9d",
     "src/routes/api/public/mobile/documents.ts": "sha256:99f9c60adaa8c584defc072cd29a7a6aee9587188277233d77637c4699f8420c",
     "src/routes/api/public/mobile/me.ts": "sha256:f4ac34f4cb37137900870365c52495df782f99f49bd4c7b11de5e984ea2632c1",
     "src/routes/api/public/mobile/notifications.ts": "sha256:4b3dcd9525a56966ee1adbdbc7ec6ed3fcf7e453780eab187c040336778a0de2",
     "src/routes/api/public/mobile/payslips.$id.link.ts": "sha256:63aafee8331afce478127f220b3430e6e89cf0a416fae9132c1ef5f84c3eac70",
     "src/routes/api/public/mobile/payslips.ts": "sha256:cf0635c719f4d5821268f497c724946a241252b26c29b77dc89802fdbdac649a",
     "src/routes/api/public/mobile/punch-history.ts": "sha256:c8a75ff6781c2997c1fef35b86ef2fe6d6260a48d73c39ec68d0cf9d46323a88",
-    "src/routes/api/public/mobile/punch.ts": "sha256:6f6d9ccdc1422e9c76cc0bd0d1a9d0a65fef45c022c20746fa2bbe66ff68b38b",
+    "src/routes/api/public/mobile/punch.ts": "sha256:6c38f940dd0c316120a4a49eb805bc4bef540a43659cdba5df57ae90208de07c",
     "src/routes/api/public/mobile/tasks.$id.ts": "sha256:6f45ef5b510ac4954390e964eaddf74a91f0d0b1744744dba602b27701b76041",
     "src/routes/api/public/mobile/tasks.ts": "sha256:d772b6f402cc613b4d63f95ea0d6dbed076f88890b62bd306389b2aebd830110",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",

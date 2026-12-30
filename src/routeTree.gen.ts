@@ -100,6 +100,8 @@ import { Route as AppComercialContratosNovoRouteImport } from './routes/app.come
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
+import { Route as ApiPublicMobileDeliveryPhotosTaskIdRouteImport } from './routes/api/public/mobile/delivery-photos.$taskId'
+import { Route as ApiPublicMobileDeliveryTaskIdRouteImport } from './routes/api/public/mobile/delivery.$taskId'
 import { Route as ApiPublicMobileTasksIdRouteImport } from './routes/api/public/mobile/tasks.$id'
 import { Route as ApiPublicMobilePayslipsIdLinkRouteImport } from './routes/api/public/mobile/payslips.$id.link'
 
@@ -579,6 +581,18 @@ const LovableEmailTransactionalPreviewRoute =
     path: '/lovable/email/transactional/preview',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicMobileDeliveryPhotosTaskIdRoute =
+  ApiPublicMobileDeliveryPhotosTaskIdRouteImport.update({
+    id: '/api/public/mobile/delivery-photos/$taskId',
+    path: '/api/public/mobile/delivery-photos/$taskId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicMobileDeliveryTaskIdRoute =
+  ApiPublicMobileDeliveryTaskIdRouteImport.update({
+    id: '/api/public/mobile/delivery/$taskId',
+    path: '/api/public/mobile/delivery/$taskId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMobileTasksIdRoute = ApiPublicMobileTasksIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -683,6 +697,8 @@ export interface FileRoutesByFullPath {
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/api/public/mobile/delivery-photos/$taskId': typeof ApiPublicMobileDeliveryPhotosTaskIdRoute
+  '/api/public/mobile/delivery/$taskId': typeof ApiPublicMobileDeliveryTaskIdRoute
   '/api/public/mobile/tasks/$id': typeof ApiPublicMobileTasksIdRoute
   '/api/public/mobile/payslips/$id/link': typeof ApiPublicMobilePayslipsIdLinkRoute
 }
@@ -775,6 +791,8 @@ export interface FileRoutesByTo {
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/api/public/mobile/delivery-photos/$taskId': typeof ApiPublicMobileDeliveryPhotosTaskIdRoute
+  '/api/public/mobile/delivery/$taskId': typeof ApiPublicMobileDeliveryTaskIdRoute
   '/api/public/mobile/tasks/$id': typeof ApiPublicMobileTasksIdRoute
   '/api/public/mobile/payslips/$id/link': typeof ApiPublicMobilePayslipsIdLinkRoute
 }
@@ -871,6 +889,8 @@ export interface FileRoutesById {
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/api/public/mobile/delivery-photos/$taskId': typeof ApiPublicMobileDeliveryPhotosTaskIdRoute
+  '/api/public/mobile/delivery/$taskId': typeof ApiPublicMobileDeliveryTaskIdRoute
   '/api/public/mobile/tasks/$id': typeof ApiPublicMobileTasksIdRoute
   '/api/public/mobile/payslips/$id/link': typeof ApiPublicMobilePayslipsIdLinkRoute
 }
@@ -968,6 +988,8 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/api/public/mobile/delivery-photos/$taskId'
+    | '/api/public/mobile/delivery/$taskId'
     | '/api/public/mobile/tasks/$id'
     | '/api/public/mobile/payslips/$id/link'
   fileRoutesByTo: FileRoutesByTo
@@ -1060,6 +1082,8 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/api/public/mobile/delivery-photos/$taskId'
+    | '/api/public/mobile/delivery/$taskId'
     | '/api/public/mobile/tasks/$id'
     | '/api/public/mobile/payslips/$id/link'
   id:
@@ -1155,6 +1179,8 @@ export interface FileRouteTypes {
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
+    | '/api/public/mobile/delivery-photos/$taskId'
+    | '/api/public/mobile/delivery/$taskId'
     | '/api/public/mobile/tasks/$id'
     | '/api/public/mobile/payslips/$id/link'
   fileRoutesById: FileRoutesById
@@ -1185,6 +1211,8 @@ export interface RootRouteChildren {
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
+  ApiPublicMobileDeliveryPhotosTaskIdRoute: typeof ApiPublicMobileDeliveryPhotosTaskIdRoute
+  ApiPublicMobileDeliveryTaskIdRoute: typeof ApiPublicMobileDeliveryTaskIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1826,6 +1854,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/mobile/delivery-photos/$taskId': {
+      id: '/api/public/mobile/delivery-photos/$taskId'
+      path: '/api/public/mobile/delivery-photos/$taskId'
+      fullPath: '/api/public/mobile/delivery-photos/$taskId'
+      preLoaderRoute: typeof ApiPublicMobileDeliveryPhotosTaskIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/mobile/delivery/$taskId': {
+      id: '/api/public/mobile/delivery/$taskId'
+      path: '/api/public/mobile/delivery/$taskId'
+      fullPath: '/api/public/mobile/delivery/$taskId'
+      preLoaderRoute: typeof ApiPublicMobileDeliveryTaskIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/mobile/tasks/$id': {
       id: '/api/public/mobile/tasks/$id'
       path: '/$id'
@@ -2094,6 +2136,9 @@ const rootRouteChildren: RootRouteChildren = {
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
+  ApiPublicMobileDeliveryPhotosTaskIdRoute:
+    ApiPublicMobileDeliveryPhotosTaskIdRoute,
+  ApiPublicMobileDeliveryTaskIdRoute: ApiPublicMobileDeliveryTaskIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
