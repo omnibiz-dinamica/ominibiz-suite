@@ -9,6 +9,7 @@ import { mdb } from "./menu-api";
 import type { CartLine, OrderChannel, OrderStatus, PaymentMethod } from "./pos";
 import { toRpcItems } from "./pos";
 import type { Courier, DeliveryZone } from "./delivery";
+import type { BillPayment, RestaurantTable, TableSession } from "./tables";
 import { isModuleEnabled, type ModuleKey } from "@/lib/locale";
 
 export const ORDERS_QK = "restaurant-orders";
@@ -43,6 +44,9 @@ export type RestaurantOrder = {
   courier_name?: string | null;
   dispatched_at?: string | null;
   delivered_at?: string | null;
+  // Etapa 5
+  table_session_id?: string | null;
+  table_name?: string | null;
 };
 
 export type RestaurantOrderItem = {
@@ -81,6 +85,7 @@ export type CreateOrderInput = {
     delivery_fee?: number;
     zone_id?: string;
     delivery_postal_code?: string;
+    table_session_id?: string;
   };
   payment: { method: PaymentMethod; amount: number } | null;
   idempotencyKey: string;
@@ -193,4 +198,73 @@ export function useCompanyModuleCheck() {
     },
   });
   return (m: ModuleKey) => isModuleEnabled(data?.enabled_modules ?? [], m);
+}
+
+/* ------------------------------------------------------------------ Etapa 5: mesas */
+export const useTables = () => useCompanyTable<RestaurantTable>("restaurant_tables", ["sort_order", "name"]);
+
+/** Contas de mesa abertas (e as fechadas nas últimas 24 h, para histórico). Atualiza a cada 15 s. */
+export function useTableSessions() {
+  const { currentCompanyId } = useAuth();
+  return useQuery({
+    queryKey: [ORDERS_QK, "restaurant_table_sessions", currentCompanyId],
+    enabled: !!currentCompanyId,
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { data, error } = await mdb("restaurant_table_sessions")
+        .select("*")
+        .eq("company_id", currentCompanyId!)
+        .or(`status.eq.aberta,closed_at.gte.${since}`)
+        .order("opened_at", { ascending: false });
+      if (error) {
+        if (/does not exist|Could not find/.test(error.message ?? "")) return [] as TableSession[];
+        throw error;
+      }
+      return (data ?? []) as TableSession[];
+    },
+  });
+}
+
+export const openTable = (tableId: string, guests: number | null, customerName: string) =>
+  call<{ session_id: string; already_open: boolean }>("restaurant_table_open", {
+    _table_id: tableId,
+    _guests: guests,
+    _customer_name: customerName || null,
+  });
+
+export const closeTable = (sessionId: string, payments: BillPayment[]) =>
+  call<{ total: number; paid: number; change: number; already_closed?: boolean }>("restaurant_table_close", {
+    _session_id: sessionId,
+    _payments: payments,
+  });
+
+/** Todas as rondas das contas indicadas (mesmo as servidas há mais de 24 h). */
+export function useSessionOrders(sessionIds: string[]) {
+  const { currentCompanyId } = useAuth();
+  const key = [...sessionIds].sort().join(",");
+  return useQuery({
+    queryKey: [ORDERS_QK, "session-orders", currentCompanyId, key],
+    enabled: !!currentCompanyId && sessionIds.length > 0,
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const { data, error } = await mdb("restaurant_orders")
+        .select("*")
+        .eq("company_id", currentCompanyId!)
+        .in("table_session_id", sessionIds)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as RestaurantOrder[];
+    },
+  });
+}
+
+/** Erros da gestão de mesas com texto claro. */
+export function tableErrorMessage(err: unknown): string {
+  const e = err as { code?: string; message?: string } | null;
+  if (e?.code === "23505") return "Já existe uma mesa com esse nome.";
+  if (e?.code === "23503") return "Esta mesa tem contas no histórico. Desative-a em vez de excluir.";
+  if (/restaurant_table/.test(e?.message ?? "") && /does not exist|Could not find/.test(e?.message ?? ""))
+    return "As mesas ainda não foram ativadas no banco de dados (falta aplicar o SQL da Etapa 5).";
+  return orderErrorMessage(err);
 }

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, ChevronUp, Printer, ClipboardList, Minus, Pizza, Plus, Search, ShoppingCart, Trash2, UtensilsCrossed } from "lucide-react";
+import { Armchair, ArrowLeft, CheckCircle2, ChefHat, ChevronUp, Printer, ClipboardList, Minus, Pizza, Plus, Search, ShoppingCart, Trash2, UtensilsCrossed } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { ModuleGuard } from "@/components/ModuleGuard";
 import { MenuPhoto } from "@/components/restaurant/MenuPhoto";
@@ -28,7 +28,7 @@ import {
   useModifierOptions,
   useRestaurantSettings,
 } from "@/lib/restaurant/menu-api";
-import { ORDERS_QK, createOrder, orderErrorMessage, useDeliveryZones } from "@/lib/restaurant/orders-api";
+import { ORDERS_QK, createOrder, orderErrorMessage, useDeliveryZones, useTableSessions } from "@/lib/restaurant/orders-api";
 import { activeZones } from "@/lib/restaurant/delivery";
 import { printOrder } from "@/lib/restaurant/print";
 import {
@@ -59,7 +59,11 @@ function useIsDesktop() {
   );
 }
 
+type PdvSearch = { mesa?: string };
+
 export const Route = createFileRoute("/app/restaurante/pdv")({
+  // Etapa 5: ?mesa=<conta aberta> lança uma ronda na conta da mesa (sem cobrar).
+  validateSearch: (s: Record<string, unknown>): PdvSearch => (typeof s.mesa === "string" && /^[0-9a-f-]{36}$/i.test(s.mesa) ? { mesa: s.mesa } : {}),
   head: () => ({
     meta: [
       { title: "PDV · Restaurante · OmniBiz" },
@@ -93,6 +97,10 @@ function PdvPage() {
   const links = useItemGroupLinks();
   const settings = useRestaurantSettings();
   const zones = useDeliveryZones();
+  const { mesa } = Route.useSearch();
+  const tableSessions = useTableSessions();
+  const mesaSession = mesa ? ((tableSessions.data ?? []).find((s) => s.id === mesa && s.status === "aberta") ?? null) : null;
+  const mesaGone = !!mesa && !tableSessions.isLoading && !mesaSession;
 
   const menu: MenuData = useMemo(
     () => ({
@@ -173,6 +181,26 @@ function PdvPage() {
     onError: (e) => setCheckoutError(orderErrorMessage(e)),
   });
 
+  // Ronda de mesa: vai para a cozinha sem pagamento; a conta fecha-se em Mesas.
+  const sendRound = useMutation({
+    mutationFn: () =>
+      createOrder({
+        companyId: currentCompanyId!,
+        lines,
+        order: { channel: "mesa", table_session_id: mesa! },
+        payment: null,
+        idempotencyKey: orderKey.current,
+      }),
+    onSuccess: (r) => {
+      orderKey.current = crypto.randomUUID();
+      setDone({ orderId: r.order_id, number: r.number, change: null, channel: "mesa", paid: false });
+      setLines([]);
+      setCartOpen(false);
+      qc.invalidateQueries({ queryKey: [ORDERS_QK] });
+    },
+    onError: (e) => toast.error(orderErrorMessage(e)),
+  });
+
   const loading = items.isLoading || sizes.isLoading || cats.isLoading || groups.isLoading || options.isLoading || links.isLoading || settings.isLoading;
   const loadError = items.error || sizes.error || cats.error || groups.error || options.error || links.error || settings.error;
 
@@ -237,16 +265,26 @@ function PdvPage() {
           </span>
           <span className="text-2xl font-bold tabular-nums">{money(totals.total)}</span>
         </div>
-        <Button
-          className="h-14 w-full text-base font-semibold"
-          disabled={lines.length === 0 || totals.invalid > 0}
-          onClick={() => {
-            setCheckoutError(null);
-            setCheckoutOpen(true);
-          }}
-        >
-          Cobrar
-        </Button>
+        {mesa ? (
+          <Button
+            className="h-14 w-full text-base font-semibold"
+            disabled={lines.length === 0 || totals.invalid > 0 || !mesaSession || sendRound.isPending}
+            onClick={() => sendRound.mutate()}
+          >
+            <ChefHat className="mr-2 h-5 w-5" /> {sendRound.isPending ? "A enviar…" : "Enviar para a cozinha"}
+          </Button>
+        ) : (
+          <Button
+            className="h-14 w-full text-base font-semibold"
+            disabled={lines.length === 0 || totals.invalid > 0}
+            onClick={() => {
+              setCheckoutError(null);
+              setCheckoutOpen(true);
+            }}
+          >
+            Cobrar
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -255,15 +293,39 @@ function PdvPage() {
     <div className={cn("space-y-4", !isDesktop && "pb-24")}>
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">PDV</h1>
-          <p className="text-sm text-muted-foreground">Toque nos produtos para montar o pedido.</p>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+            {mesa ? (
+              <>
+                <Armchair className="h-6 w-6 text-primary-ink" /> {mesaSession?.table_name ?? "Mesa"}
+              </>
+            ) : (
+              "PDV"
+            )}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {mesa ? "Nova ronda: vai para a cozinha e entra na conta da mesa. Paga-se ao fechar a conta." : "Toque nos produtos para montar o pedido."}
+          </p>
         </div>
-        <Button asChild variant="outline">
-          <Link to="/app/restaurante/pedidos">
-            <ClipboardList className="mr-1 h-4 w-4" /> Pedidos
-          </Link>
-        </Button>
+        {mesa ? (
+          <Button asChild variant="outline">
+            <Link to="/app/restaurante/mesas">
+              <ArrowLeft className="mr-1 h-4 w-4" /> Mesas
+            </Link>
+          </Button>
+        ) : (
+          <Button asChild variant="outline">
+            <Link to="/app/restaurante/pedidos">
+              <ClipboardList className="mr-1 h-4 w-4" /> Pedidos
+            </Link>
+          </Button>
+        )}
       </header>
+
+      {mesaGone && (
+        <div role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm">
+          Esta conta de mesa já não está aberta. Volte a <Link to="/app/restaurante/mesas" className="font-semibold underline">Mesas</Link> e abra a mesa.
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
         <div className="min-w-0 space-y-3">
@@ -399,7 +461,7 @@ function PdvPage() {
 
       <Dialog open={!!done} onOpenChange={(o) => !o && setDone(null)}>
         <DialogContent size="sm" className="sm:max-w-sm">
-          <DialogHeader icon={CheckCircle2} title={`Pedido nº ${done?.number ?? ""}`} description={`${done ? CHANNEL_LABEL[done.channel] : ""} · ${done?.paid ? "pago" : "a pagar"}`} />
+          <DialogHeader icon={CheckCircle2} title={`Pedido nº ${done?.number ?? ""}`} description={done?.channel === "mesa" ? `${mesaSession?.table_name ?? "Mesa"} · enviado para a cozinha` : `${done ? CHANNEL_LABEL[done.channel] : ""} · ${done?.paid ? "pago" : "a pagar"}`} />
           <ModalBody className="space-y-4">
             {done?.change != null && done.change > 0 && (
               <p className="text-center text-lg">
@@ -411,16 +473,27 @@ function PdvPage() {
               className="h-12 w-full"
               onClick={() =>
                 done &&
-                void printOrder({ orderId: done.orderId, companyId: currentCompanyId!, kind: "cliente", money, locale: company.locale }).catch((e) =>
+                void printOrder({ orderId: done.orderId, companyId: currentCompanyId!, kind: done.channel === "mesa" ? "cozinha" : "cliente", money, locale: company.locale }).catch((e) =>
                   toast.error(orderErrorMessage(e)),
                 )
               }
             >
-              <Printer className="mr-2 h-4 w-4" /> Imprimir talão
+              <Printer className="mr-2 h-4 w-4" /> {done?.channel === "mesa" ? "Imprimir comanda" : "Imprimir talão"}
             </Button>
-            <Button className="h-14 w-full text-base font-semibold" onClick={() => setDone(null)}>
-              Novo pedido
-            </Button>
+            {done?.channel === "mesa" ? (
+              <>
+                <Button asChild className="h-14 w-full text-base font-semibold">
+                  <Link to="/app/restaurante/mesas">Voltar às mesas</Link>
+                </Button>
+                <Button variant="outline" className="h-12 w-full" onClick={() => setDone(null)}>
+                  Outra ronda nesta mesa
+                </Button>
+              </>
+            ) : (
+              <Button className="h-14 w-full text-base font-semibold" onClick={() => setDone(null)}>
+                Novo pedido
+              </Button>
+            )}
           </ModalBody>
         </DialogContent>
       </Dialog>

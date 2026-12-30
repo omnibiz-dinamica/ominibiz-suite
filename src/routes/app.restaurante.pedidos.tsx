@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bike, ChefHat, Loader2, MapPin, Phone, Printer, ShoppingBag, Store, X } from "lucide-react";
+import { Armchair, Bike, ChefHat, Loader2, MapPin, Phone, Printer, ShoppingBag, Store, X } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { ModuleGuard } from "@/components/ModuleGuard";
 import { StateBox } from "@/components/retail/RetailShell";
@@ -46,7 +46,7 @@ import { printOrder } from "@/lib/restaurant/print";
 import type { ReceiptKind } from "@/lib/restaurant/receipt";
 
 const MANAGER_ROLES = new Set(["manager", "owner", "super_admin"]);
-const CHANNEL_ICON = { balcao: Store, levar: ShoppingBag, entrega: Bike } as const;
+const CHANNEL_ICON = { balcao: Store, levar: ShoppingBag, entrega: Bike, mesa: Armchair } as const;
 const STATUS_STYLE: Record<OrderStatus, string> = {
   novo: "bg-amber-100 text-amber-900 border-amber-200",
   em_preparo: "bg-sky-100 text-sky-900 border-sky-200",
@@ -173,7 +173,8 @@ function OrdersPage() {
             const Icon = CHANNEL_ICON[o.channel];
             const next = nextStatus(o.status, o.channel);
             const lines = (items.data ?? []).filter((i) => i.order_id === o.id);
-            const blockedByPayment = next === "entregue" && o.payment_status !== "pago";
+            // Mesa: serve-se sem pagar; a conta fecha-se em Mesas (Etapa 5).
+            const blockedByPayment = next === "entregue" && o.payment_status !== "pago" && o.channel !== "mesa";
             const time = new Date(o.created_at).toLocaleTimeString(company.locale, { hour: "2-digit", minute: "2-digit" });
             return (
               <li key={o.id} className="flex flex-col rounded-xl border border-border bg-card">
@@ -181,7 +182,7 @@ function OrdersPage() {
                   <div className="text-3xl font-bold leading-none tabular-nums">#{o.number}</div>
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 text-sm font-medium">
-                      <Icon className="h-4 w-4" /> {CHANNEL_LABEL[o.channel]} · <span className="tabular-nums">{time}</span>
+                      <Icon className="h-4 w-4" /> {o.channel === "mesa" && o.table_name ? o.table_name : CHANNEL_LABEL[o.channel]} · <span className="tabular-nums">{time}</span>
                     </p>
                     {o.customer_name && <p className="truncate text-sm text-muted-foreground">{o.customer_name}</p>}
                   </div>
@@ -237,7 +238,7 @@ function OrdersPage() {
                 <div className="space-y-3 border-t border-border p-4">
                   <div className="flex items-center justify-between">
                     <Badge variant={o.payment_status === "pago" ? "secondary" : "outline"} className={cn(o.payment_status === "a_pagar" && "border-amber-300 text-amber-900")}>
-                      {o.payment_status === "pago" ? `Pago · ${o.payment_method ? PAYMENT_LABEL[o.payment_method] : ""}` : "A pagar"}
+                      {o.payment_status === "pago" ? `Pago · ${o.payment_method ? PAYMENT_LABEL[o.payment_method] : ""}` : o.channel === "mesa" ? "Na conta da mesa" : "A pagar"}
                     </Badge>
                     <span className="text-lg font-bold tabular-nums">{money(Number(o.total))}</span>
                   </div>
@@ -261,7 +262,7 @@ function OrdersPage() {
                   )}
                   {o.status !== "cancelado" && o.status !== "entregue" && (
                     <div className="flex flex-wrap gap-2">
-                      {o.payment_status === "a_pagar" && (
+                      {o.payment_status === "a_pagar" && o.channel !== "mesa" && (
                         <Button variant="outline" className="h-12 flex-1" onClick={() => setPaying(o)}>
                           Receber
                         </Button>
@@ -274,7 +275,7 @@ function OrdersPage() {
                           onClick={() => advance.mutate({ o, to: next })}
                         >
                           {advance.isPending && advance.variables?.o.id === o.id && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
-                          {nextStatusLabel(next)}
+                          {nextStatusLabel(next, o.channel)}
                         </Button>
                       )}
                       {canCancelOrder(o, { isManager, userId: user?.id ?? null }) && (

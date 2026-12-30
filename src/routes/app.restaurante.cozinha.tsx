@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bike, ChefHat, Clock, Expand, Loader2, Printer, ShoppingBag, Store, Volume2, VolumeX } from "lucide-react";
+import { Armchair, Bike, ChefHat, Clock, Expand, Loader2, Printer, ShoppingBag, Store, Volume2, VolumeX } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { ModuleGuard } from "@/components/ModuleGuard";
 import { StateBox } from "@/components/retail/RetailShell";
@@ -16,7 +16,7 @@ import { elapsedMinutes, formatElapsed, kitchenQueue, newOrderIds, urgencyFor, t
 import { itemDetails } from "@/lib/restaurant/receipt";
 import { printOrder } from "@/lib/restaurant/print";
 
-const CHANNEL_ICON = { balcao: Store, levar: ShoppingBag, entrega: Bike } as const;
+const CHANNEL_ICON = { balcao: Store, levar: ShoppingBag, entrega: Bike, mesa: Armchair } as const;
 const URGENCY_STYLE: Record<Urgency, { bar: string; badge: string; label: string }> = {
   ok: { bar: "bg-primary", badge: "bg-primary/15 text-foreground", label: "No tempo" },
   atencao: { bar: "bg-amber-400", badge: "bg-amber-100 text-amber-900", label: "Atenção" },
@@ -187,7 +187,7 @@ function KitchenPage() {
                   <div className="text-4xl font-bold leading-none tabular-nums">#{o.number}</div>
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 text-sm font-semibold">
-                      <Icon className="h-4 w-4" /> {CHANNEL_LABEL[o.channel]}
+                      <Icon className="h-4 w-4" /> {o.channel === "mesa" && o.table_name ? o.table_name : CHANNEL_LABEL[o.channel]}
                     </p>
                     {o.customer_name && <p className="truncate text-sm text-muted-foreground">{o.customer_name}</p>}
                   </div>

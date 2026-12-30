@@ -254,7 +254,7 @@ export const MODULE_CATALOG: Record<
   },
   restaurant_tables: {
     label: "Restaurante · Mesas",
-    description: "Gestao de mesas e salas.",
+    description: "Mapa de mesas, contas por mesa com rondas e fecho com divisão de conta.",
     addonMonthly: 0,
     included: false,
   },
@@ -432,6 +432,7 @@ export const RESTAURANT_READY_MODULES: ModuleKey[] = [
   "restaurant_delivery",
   "restaurant_couriers",
   "restaurant_delivery_zones",
+  "restaurant_tables",
 ];
 
 export const MODULE_TABS: Array<{
@@ -530,6 +531,8 @@ export const ROUTE_MODULES: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: "/app/restaurante/delivery", module: "restaurant_delivery" },
   { prefix: "/app/restaurante/entregadores", module: "restaurant_couriers" },
   { prefix: "/app/restaurante/zonas", module: "restaurant_delivery_zones" },
+  // Etapa 5: mesas.
+  { prefix: "/app/restaurante/mesas", module: "restaurant_tables" },
 ];
 
 export const RESTAURANT_ROUTE_MODULES: Array<{ prefix: string; module: ModuleKey }> = [

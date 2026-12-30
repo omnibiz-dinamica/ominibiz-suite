@@ -99,6 +99,7 @@ export const RESTAURANT_READY_PATHS = new Set<string>([
   "/app/restaurante/menu",
   "/app/restaurante/entregadores",
   "/app/restaurante/zonas",
+  "/app/restaurante/mesas",
 ]);
 /** Ecrãs do Restaurante que o funcionário opera (Etapa 2): PDV e Pedidos. */
 const RESTAURANT_EMPLOYEE_PATHS = new Set<string>([
@@ -106,6 +107,7 @@ const RESTAURANT_EMPLOYEE_PATHS = new Set<string>([
   "/app/restaurante/pedidos",
   "/app/restaurante/cozinha",
   "/app/restaurante/delivery",
+  "/app/restaurante/mesas",
 ]);
 
 /** ADR-033 — Material de Construção. Itens só aparecem com o módulo ativo. */

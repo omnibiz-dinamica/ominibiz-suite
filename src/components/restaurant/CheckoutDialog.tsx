@@ -143,7 +143,7 @@ export function CheckoutDialog({
           <section className="space-y-2">
             <h3 className="text-sm font-semibold">Tipo de pedido</h3>
             <div className="flex gap-2">
-              {(["balcao", "levar", "entrega"] as OrderChannel[]).map((c) => {
+              {(["balcao", "levar", "entrega"] as const).map((c) => {
                 const Icon = CHANNEL_ICON[c];
                 return (
                   <Big key={c} selected={channel === c} onClick={() => setChannel(c)}>

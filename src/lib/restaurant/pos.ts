@@ -14,11 +14,11 @@ import {
   type ModifierOption,
 } from "./menu";
 
-export type OrderChannel = "balcao" | "levar" | "entrega";
+export type OrderChannel = "balcao" | "levar" | "entrega" | "mesa";
 export type OrderStatus = "novo" | "em_preparo" | "pronto" | "saiu" | "entregue" | "cancelado";
 export type PaymentMethod = "dinheiro" | "cartao" | "mbway" | "multibanco" | "pix" | "transferencia" | "outro";
 
-export const CHANNEL_LABEL: Record<OrderChannel, string> = { balcao: "Balcão", levar: "Para levar", entrega: "Entrega" };
+export const CHANNEL_LABEL: Record<OrderChannel, string> = { balcao: "Balcão", levar: "Para levar", entrega: "Entrega", mesa: "Mesa" };
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   novo: "Novo",
   em_preparo: "Em preparo",

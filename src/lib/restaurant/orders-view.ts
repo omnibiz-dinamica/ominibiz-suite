@@ -50,7 +50,8 @@ export function canCancelOrder(o: OrderLike, who: { isManager: boolean; userId: 
   return who.isManager || (o.status === "novo" && !!who.userId && o.created_by === who.userId);
 }
 
-export function nextStatusLabel(next: OrderStatus): string {
+export function nextStatusLabel(next: OrderStatus, channel?: string): string {
+  if (next === "entregue" && channel === "mesa") return "Servido";
   switch (next) {
     case "em_preparo":
       return "Iniciar preparo";

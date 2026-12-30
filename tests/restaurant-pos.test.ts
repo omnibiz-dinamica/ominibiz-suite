@@ -164,6 +164,7 @@ describe("Restaurante · PDV — não afeta o sistema atual", () => {
     expect(MODULE_TABS.map((t) => t.key)).toEqual(["general", "cleaning", "restaurant"]);
     expect(MODULE_TABS.find((t) => t.key === "restaurant")?.modules).toEqual([
       "restaurant_menu",
+      "restaurant_tables",
       "restaurant_orders",
       "restaurant_kitchen",
       "restaurant_delivery",
