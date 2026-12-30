@@ -488,7 +488,7 @@ export const MODULE_TABS: Array<{
   // Ramos não-limpeza ocultos de momento (decisão 2026-09-28). Exceção 30/12/2026:
   // a aba Restaurante volta só com os módulos já construídos (Menu e Pedidos/PDV).
   .filter((t) => t.key === "general" || t.key === "cleaning" || t.key === "restaurant")
-  .map((t) => (t.key === "restaurant" ? { ...t, modules: t.modules.filter((m) => RESTAURANT_READY_MODULES.includes(m)) } : t)) as Array<{
+  .map((t) => (t.key === "restaurant" ? { ...t, modules: t.modules.filter((m) => RESTAURANT_READY_MODULES.includes(m as ModuleKey)) } : t)) as Array<{
   key: ModuleTabKey;
   label: string;
   vertical: BusinessVertical | null;
