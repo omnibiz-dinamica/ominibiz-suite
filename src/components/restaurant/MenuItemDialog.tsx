@@ -18,6 +18,8 @@ import {
 } from "@/lib/restaurant/menu";
 import { menuPhotoUrl, type SaveItemInput } from "@/lib/restaurant/menu-api";
 import { MenuPhoto } from "@/components/restaurant/MenuPhoto";
+import { cn } from "@/lib/utils";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 type SizeRow = { id?: string; name: string; price: string };
 
@@ -109,7 +111,7 @@ export function MenuItemDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
-      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 p-0 sm:max-w-2xl">
+      <DialogContent className={cn(RESTAURANT_MODAL, "flex max-h-[92dvh] flex-col gap-0 p-0 sm:max-w-2xl")}>
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle>{item ? "Editar produto" : "Novo produto"}</DialogTitle>
           <DialogDescription>A foto aparece no botão do produto no PDV e no cardápio.</DialogDescription>

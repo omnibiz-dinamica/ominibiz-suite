@@ -17,6 +17,7 @@ import {
   type OrderChannel,
   type PaymentMethod,
 } from "@/lib/restaurant/pos";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 export type CheckoutValue = {
   channel: OrderChannel;
@@ -133,7 +134,7 @@ export function CheckoutDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
-      <DialogContent className="flex max-h-[94dvh] flex-col gap-0 p-0 sm:max-w-xl">
+      <DialogContent className={cn(RESTAURANT_MODAL, "flex max-h-[94dvh] flex-col gap-0 p-0 sm:max-w-xl")}>
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle>Cobrar pedido</DialogTitle>
           <DialogDescription>O total final é confirmado pelo sistema a partir do Menu.</DialogDescription>

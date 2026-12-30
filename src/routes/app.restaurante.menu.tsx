@@ -57,6 +57,7 @@ import {
   useModifierOptions,
   useRestaurantSettings,
 } from "@/lib/restaurant/menu-api";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 const MANAGER_ROLES = new Set(["manager", "owner", "super_admin"]);
 
@@ -298,7 +299,7 @@ function ProductsTab({ canEdit }: { canEdit: boolean }) {
             }
           />
           <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
-            <AlertDialogContent>
+            <AlertDialogContent className={RESTAURANT_MODAL}>
               <AlertDialogHeader>
                 <AlertDialogTitle>Excluir "{toDelete?.name}"?</AlertDialogTitle>
                 <AlertDialogDescription>
@@ -430,7 +431,7 @@ function CategoriesTab() {
       )}
 
       <Dialog open={!!edit} onOpenChange={(o) => !o && !save.isPending && setEdit(null)}>
-        <DialogContent size="sm">
+        <DialogContent size="sm" className={RESTAURANT_MODAL}>
           <DialogHeader>
             <DialogTitle>{edit?.id ? "Editar categoria" : "Nova categoria"}</DialogTitle>
             <DialogDescription>A cor identifica os botões desta categoria no PDV.</DialogDescription>
@@ -484,7 +485,7 @@ function CategoriesTab() {
       </Dialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className={RESTAURANT_MODAL}>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir a categoria "{toDelete?.name}"?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -622,7 +623,7 @@ function ExtrasTab() {
       />
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className={RESTAURANT_MODAL}>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir o grupo "{toDelete?.name}"?</AlertDialogTitle>
             <AlertDialogDescription>

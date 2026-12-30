@@ -43,6 +43,7 @@ import {
   type MenuData,
   type OrderChannel,
 } from "@/lib/restaurant/pos";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 const MANAGER_ROLES = new Set(["manager", "owner", "super_admin"]);
 const DESKTOP_QUERY = "(min-width: 1024px)";
@@ -460,7 +461,7 @@ function PdvPage() {
       />
 
       <Dialog open={!!done} onOpenChange={(o) => !o && setDone(null)}>
-        <DialogContent size="sm" className="sm:max-w-sm">
+        <DialogContent size="sm" className={cn(RESTAURANT_MODAL, "sm:max-w-sm")}>
           <DialogHeader icon={CheckCircle2} title={`Pedido nº ${done?.number ?? ""}`} description={done?.channel === "mesa" ? `${mesaSession?.table_name ?? "Mesa"} · enviado para a cozinha` : `${done ? CHANNEL_LABEL[done.channel] : ""} · ${done?.paid ? "pago" : "a pagar"}`} />
           <ModalBody className="space-y-4">
             {done?.change != null && done.change > 0 && (

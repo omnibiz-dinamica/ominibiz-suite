@@ -49,6 +49,7 @@ import {
 import { billFor, paymentsSummary, splitEqual, tableProblem, tableTiles, type RestaurantTable, type TableSession } from "@/lib/restaurant/tables";
 import { itemDetails } from "@/lib/restaurant/receipt";
 import { printTableBill } from "@/lib/restaurant/print";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 const MANAGER_ROLES = new Set(["manager", "owner", "super_admin"]);
 
@@ -221,7 +222,7 @@ function OpenTableDialog({ table, onClose, onOpened }: { table: RestaurantTable 
   };
   return (
     <Dialog open={!!table} onOpenChange={(o) => !o && !mut.isPending && onClose()}>
-      <DialogContent size="sm">
+      <DialogContent size="sm" className={RESTAURANT_MODAL}>
         <DialogHeader>
           <DialogTitle>Abrir {table?.name}</DialogTitle>
           <DialogDescription>Os dois campos são opcionais.</DialogDescription>
@@ -293,7 +294,7 @@ function SessionDialog({
   return (
     <>
       <Dialog open={!!session && !closing} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className={cn(RESTAURANT_MODAL, "sm:max-w-lg")}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Armchair className="h-5 w-5 text-primary-ink" /> {session?.table_name}
@@ -428,7 +429,7 @@ function CloseBillDialog({
   const problem = sum.problem === "missing" ? `Faltam ${money(sum.missing)}.` : sum.problem;
   return (
     <Dialog open onOpenChange={(o) => !o && !close.isPending && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className={cn(RESTAURANT_MODAL, "sm:max-w-md")}>
         <DialogHeader>
           <DialogTitle>Fechar conta · {session.table_name}</DialogTitle>
           <DialogDescription>Total: {money(total)}</DialogDescription>
@@ -588,7 +589,7 @@ function ManageTablesDialog({ open, tables, onClose }: { open: boolean; tables: 
   return (
     <>
       <Dialog open={open && !form} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className={cn(RESTAURANT_MODAL, "sm:max-w-lg")}>
           <DialogHeader>
             <DialogTitle>Gerir mesas</DialogTitle>
             <DialogDescription>Mesas inativas não aparecem no mapa. Mesas com histórico só se podem desativar.</DialogDescription>
@@ -651,7 +652,7 @@ function ManageTablesDialog({ open, tables, onClose }: { open: boolean; tables: 
       </Dialog>
 
       <Dialog open={open && !!form} onOpenChange={(o) => !o && !save.isPending && setForm(null)}>
-        <DialogContent size="sm">
+        <DialogContent size="sm" className={RESTAURANT_MODAL}>
           <DialogHeader>
             <DialogTitle>{form?.id ? "Editar mesa" : "Nova mesa"}</DialogTitle>
           </DialogHeader>
@@ -690,7 +691,7 @@ function ManageTablesDialog({ open, tables, onClose }: { open: boolean; tables: 
       </Dialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className={RESTAURANT_MODAL}>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir {toDelete?.name}?</AlertDialogTitle>
             <AlertDialogDescription>Só é possível se a mesa nunca teve contas. Caso contrário, desative-a.</AlertDialogDescription>

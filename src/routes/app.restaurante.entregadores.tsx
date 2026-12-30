@@ -27,6 +27,7 @@ import { mdb } from "@/lib/restaurant/menu-api";
 import { menuErrorMessage } from "@/lib/restaurant/menu";
 import { ORDERS_QK, useCouriers, useRecentOrders } from "@/lib/restaurant/orders-api";
 import { courierProblem, type Courier } from "@/lib/restaurant/delivery";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 const MANAGER_ROLES = new Set(["manager", "owner", "super_admin"]);
 
@@ -167,7 +168,7 @@ function CouriersPage() {
       )}
 
       <Dialog open={!!form} onOpenChange={(o) => !o && !save.isPending && setForm(null)}>
-        <DialogContent size="sm">
+        <DialogContent size="sm" className={RESTAURANT_MODAL}>
           <DialogHeader>
             <DialogTitle>{form?.id ? "Editar entregador" : "Novo entregador"}</DialogTitle>
             <DialogDescription>Nome, contacto e veículo (opcional).</DialogDescription>
@@ -211,7 +212,7 @@ function CouriersPage() {
       </Dialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className={RESTAURANT_MODAL}>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir "{toDelete?.name}"?</AlertDialogTitle>
             <AlertDialogDescription>Os pedidos antigos mantêm o nome do entregador. Se só deixou de trabalhar, desative-o.</AlertDialogDescription>

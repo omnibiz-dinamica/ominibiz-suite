@@ -6,6 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { modifierGroupProblem, parseMoney, type ModifierGroup, type ModifierOption } from "@/lib/restaurant/menu";
+import { cn } from "@/lib/utils";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 type OptRow = { id?: string; name: string; price: string; active: boolean };
 const money = (n: number) => Number(n).toFixed(2).replace(".", ",");
@@ -76,7 +78,7 @@ export function ModifierGroupDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && !saving && onClose()}>
-      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 p-0 sm:max-w-lg">
+      <DialogContent className={cn(RESTAURANT_MODAL, "flex max-h-[92dvh] flex-col gap-0 p-0 sm:max-w-lg")}>
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle>{group ? "Editar grupo de extras" : "Novo grupo de extras"}</DialogTitle>
           <DialogDescription>Ex.: Bordas (escolher 1), Ingredientes extra (até 5).</DialogDescription>

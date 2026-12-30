@@ -118,3 +118,19 @@ describe("Restaurante · Mesas (Etapa 5)", () => {
     expect(un).toContain("restaurante_etapa5_20261230_create");
   });
 });
+
+describe("Restaurante · margem das janelas", () => {
+  test("todas as janelas do Restaurante usam a margem maior (sem mudar o padrão geral)", () => {
+    const { readdirSync } = require("node:fs") as typeof import("node:fs");
+    const files = [
+      ...readdirSync("src/routes").filter((f) => f.startsWith("app.restaurante.")).map((f) => `src/routes/${f}`),
+      ...readdirSync("src/components/restaurant").filter((f) => f.endsWith(".tsx")).map((f) => `src/components/restaurant/${f}`),
+    ];
+    for (const f of files) {
+      const opens = read(f).match(/<(Alert)?DialogContent\b[^>]*>/g) ?? [];
+      for (const tag of opens) expect(`${f}: ${tag}`).toContain("RESTAURANT_MODAL");
+    }
+    expect(read("src/components/restaurant/modal.ts")).toContain("sm:[&>div]:px-7");
+    expect(read("src/components/ui/dialog.tsx")).toContain("px-4 py-4 sm:px-5 sm:py-5");
+  });
+});

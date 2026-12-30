@@ -16,6 +16,7 @@ import {
   type CartLine,
   type MenuData,
 } from "@/lib/restaurant/pos";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 /** Botão grande de escolha (touch): mínimo 56px de altura. */
 function Choice({
@@ -120,7 +121,7 @@ export function ItemConfigurator({
 
   return (
     <Dialog open={!!item} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="flex max-h-[94dvh] flex-col gap-0 p-0 sm:max-w-2xl">
+      <DialogContent className={cn(RESTAURANT_MODAL, "flex max-h-[94dvh] flex-col gap-0 p-0 sm:max-w-2xl")}>
         <DialogHeader className="flex-row items-center gap-3 space-y-0 border-b border-border px-5 py-4 text-left">
           <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-muted">
             <MenuPhoto src={photo} isPizza={item.is_pizza} iconClassName="h-6 w-6" loading="eager" />

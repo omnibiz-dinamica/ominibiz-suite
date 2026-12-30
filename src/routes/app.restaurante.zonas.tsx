@@ -29,6 +29,7 @@ import { mdb } from "@/lib/restaurant/menu-api";
 import { menuErrorMessage, parseMoney } from "@/lib/restaurant/menu";
 import { ORDERS_QK, useDeliveryZones } from "@/lib/restaurant/orders-api";
 import { parsePrefixes, zoneProblem, type DeliveryZone } from "@/lib/restaurant/delivery";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 const MANAGER_ROLES = new Set(["manager", "owner", "super_admin"]);
 
@@ -201,7 +202,7 @@ function ZonesPage() {
       )}
 
       <Dialog open={!!form} onOpenChange={(o) => !o && !save.isPending && setForm(null)}>
-        <DialogContent size="sm">
+        <DialogContent size="sm" className={RESTAURANT_MODAL}>
           <DialogHeader>
             <DialogTitle>{form?.id ? "Editar zona" : "Nova zona"}</DialogTitle>
             <DialogDescription>Ex.: Centro, taxa 2,50, mínimo 15,00, cerca de 30 min.</DialogDescription>
@@ -260,7 +261,7 @@ function ZonesPage() {
       </Dialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className={RESTAURANT_MODAL}>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir a zona "{toDelete?.name}"?</AlertDialogTitle>
             <AlertDialogDescription>

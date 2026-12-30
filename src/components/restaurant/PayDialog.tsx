@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { parseMoney } from "@/lib/restaurant/menu";
 import { orderErrorMessage, payOrder, type RestaurantOrder } from "@/lib/restaurant/orders-api";
 import { PAYMENT_LABEL, changeFor, quickCashAmounts, type PaymentMethod } from "@/lib/restaurant/pos";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 /** Registar o pagamento de um pedido "a pagar" (Pedidos e Delivery). Grava pelo RPC restaurant_order_pay. */
 export function PayDialog({
@@ -41,7 +42,7 @@ export function PayDialog({
   });
   return (
     <Dialog open={!!order} onOpenChange={(o) => !o && !pay.isPending && onClose()}>
-      <DialogContent size="sm">
+      <DialogContent size="sm" className={RESTAURANT_MODAL}>
         <DialogHeader>
           <DialogTitle>Receber pedido #{order?.number}</DialogTitle>
           <DialogDescription>Total: {money(total)}</DialogDescription>

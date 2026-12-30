@@ -44,6 +44,7 @@ import {
 import { canCancelOrder, filterOrders, nextStatusLabel, ordersSummary, type OrdersFilter } from "@/lib/restaurant/orders-view";
 import { printOrder } from "@/lib/restaurant/print";
 import type { ReceiptKind } from "@/lib/restaurant/receipt";
+import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
 
 const MANAGER_ROLES = new Set(["manager", "owner", "super_admin"]);
 const CHANNEL_ICON = { balcao: Store, levar: ShoppingBag, entrega: Bike, mesa: Armchair } as const;
@@ -312,7 +313,7 @@ function CancelDialog({ order, onClose, onDone }: { order: RestaurantOrder | nul
   });
   return (
     <Dialog open={!!order} onOpenChange={(o) => !o && !cancel.isPending && onClose()}>
-      <DialogContent size="sm">
+      <DialogContent size="sm" className={RESTAURANT_MODAL}>
         <DialogHeader>
           <DialogTitle>Cancelar pedido #{order?.number}?</DialogTitle>
           <DialogDescription>
