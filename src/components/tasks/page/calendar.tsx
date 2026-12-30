@@ -3,6 +3,9 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { Calendar as DatePicker } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { pt as ptLocale } from "react-day-picker/locale";
 import { toast } from "sonner";
 import { RecordHistoryMenu } from "@/components/history/RecordHistoryMenu";
 import { Lock, GripVertical, Clock, Pencil, Repeat, UserCog, Users, Trash2, CalendarDays, Building2, ChevronLeft, ChevronRight, FileText, Info as InfoIcon, MapPin as MapPinIcon, ChevronDown as ChevronDownIcon, StickyNote, FileDown } from "lucide-react";
@@ -201,6 +204,8 @@ function TaskPlanningCalendarInner({
     return () => window.removeEventListener(TOUCH_DROP_EVENT, onTouchDrop);
   }, [handlers]);
   const [cursor, setCursor] = useState(() => new Date());
+  // 30/12/2026: escolher a semana (ou dia/mês/ano) diretamente num calendário.
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const { currentCompanyId } = useAuth();
   // Notificação: posiciona o calendário na data da tarefa aberta.
@@ -380,7 +385,53 @@ function TaskPlanningCalendarInner({
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
-        <div className="min-w-48 flex-1 text-sm font-semibold capitalize">{periodLabel}</div>
+        <div className="min-w-48 flex-1">
+          <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="calendar-period-picker"
+                className="h-9 max-w-full justify-start gap-2 text-sm font-semibold capitalize"
+                title={tr("Escolher a data")}
+              >
+                <CalendarDays className="h-4 w-4 shrink-0" />
+                <span className="truncate">{periodLabel}</span>
+                <ChevronDownIcon className="h-4 w-4 shrink-0 opacity-60" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="w-auto p-0">
+              <p className="px-3 pt-3 text-xs text-muted-foreground">
+                {mode === "week"
+                  ? tr("Toque num dia para ver a semana dele (segunda a domingo).")
+                  : mode === "month"
+                    ? tr("Toque num dia para ver o mês dele.")
+                    : mode === "year"
+                      ? tr("Toque num dia para ver o ano dele.")
+                      : tr("Toque no dia que quer ver.")}
+              </p>
+              <DatePicker
+                mode="single"
+                locale={ptLocale}
+                weekStartsOn={1}
+                showWeekNumber={mode === "week"}
+                captionLayout="dropdown"
+                startMonth={new Date(cursor.getFullYear() - 3, 0)}
+                endMonth={new Date(cursor.getFullYear() + 3, 11)}
+                selected={cursor}
+                defaultMonth={cursor}
+                modifiers={mode === "week" ? { semana: { from: weekDays[0], to: weekDays[6] } } : undefined}
+                modifiersClassNames={{ semana: "bg-primary/15 rounded-none first:rounded-l-md last:rounded-r-md" }}
+                onSelect={(day) => {
+                  if (!day) return;
+                  setCursor(day);
+                  setPickerOpen(false);
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
         <div className="flex flex-wrap items-center gap-1">
           {(
             [
