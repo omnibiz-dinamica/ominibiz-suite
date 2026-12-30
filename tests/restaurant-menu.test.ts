@@ -134,7 +134,8 @@ describe("Restaurante · Menu — não afeta o sistema atual", () => {
       ...base,
       enabledModules: [...base.enabledModules, "restaurant_menu", "restaurant_orders", "restaurant_kitchen"] as NavContext["enabledModules"],
     };
-    expect(group(all)?.items.map((i) => i.to)).toEqual(["/app/restaurante/menu"]);
+    // Etapa 2: com o módulo de pedidos aparecem PDV e Pedidos; Cozinha continua escondida.
+    expect(group(all)?.items.map((i) => i.to)).toEqual(["/app/restaurante/pdv", "/app/restaurante/pedidos", "/app/restaurante/menu"]);
   });
 
   test("rota protegida pelo módulo (menu + ModuleGuard)", () => {

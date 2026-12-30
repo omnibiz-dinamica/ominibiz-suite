@@ -77,6 +77,7 @@ import { Route as AppRestauranteCozinhaRouteImport } from './routes/app.restaura
 import { Route as AppRestauranteDeliveryRouteImport } from './routes/app.restaurante.delivery'
 import { Route as AppRestauranteEntregadoresRouteImport } from './routes/app.restaurante.entregadores'
 import { Route as AppRestauranteMenuRouteImport } from './routes/app.restaurante.menu'
+import { Route as AppRestaurantePdvRouteImport } from './routes/app.restaurante.pdv'
 import { Route as AppRestauranteMesasRouteImport } from './routes/app.restaurante.mesas'
 import { Route as AppRestaurantePedidosRouteImport } from './routes/app.restaurante.pedidos'
 import { Route as AppRestauranteZonasRouteImport } from './routes/app.restaurante.zonas'
@@ -457,6 +458,11 @@ const AppRestauranteMenuRoute = AppRestauranteMenuRouteImport.update({
   path: '/restaurante/menu',
   getParentRoute: () => AppRoute,
 } as any)
+const AppRestaurantePdvRoute = AppRestaurantePdvRouteImport.update({
+  id: '/restaurante/pdv',
+  path: '/restaurante/pdv',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRestauranteMesasRoute = AppRestauranteMesasRouteImport.update({
   id: '/restaurante/mesas',
   path: '/restaurante/mesas',
@@ -650,6 +656,7 @@ export interface FileRoutesByFullPath {
   '/app/restaurante/delivery': typeof AppRestauranteDeliveryRoute
   '/app/restaurante/entregadores': typeof AppRestauranteEntregadoresRoute
   '/app/restaurante/menu': typeof AppRestauranteMenuRoute
+  '/app/restaurante/pdv': typeof AppRestaurantePdvRoute
   '/app/restaurante/mesas': typeof AppRestauranteMesasRoute
   '/app/restaurante/pedidos': typeof AppRestaurantePedidosRoute
   '/app/restaurante/zonas': typeof AppRestauranteZonasRoute
@@ -741,6 +748,7 @@ export interface FileRoutesByTo {
   '/app/restaurante/delivery': typeof AppRestauranteDeliveryRoute
   '/app/restaurante/entregadores': typeof AppRestauranteEntregadoresRoute
   '/app/restaurante/menu': typeof AppRestauranteMenuRoute
+  '/app/restaurante/pdv': typeof AppRestaurantePdvRoute
   '/app/restaurante/mesas': typeof AppRestauranteMesasRoute
   '/app/restaurante/pedidos': typeof AppRestaurantePedidosRoute
   '/app/restaurante/zonas': typeof AppRestauranteZonasRoute
@@ -836,6 +844,7 @@ export interface FileRoutesById {
   '/app/restaurante/delivery': typeof AppRestauranteDeliveryRoute
   '/app/restaurante/entregadores': typeof AppRestauranteEntregadoresRoute
   '/app/restaurante/menu': typeof AppRestauranteMenuRoute
+  '/app/restaurante/pdv': typeof AppRestaurantePdvRoute
   '/app/restaurante/mesas': typeof AppRestauranteMesasRoute
   '/app/restaurante/pedidos': typeof AppRestaurantePedidosRoute
   '/app/restaurante/zonas': typeof AppRestauranteZonasRoute
@@ -932,6 +941,7 @@ export interface FileRouteTypes {
     | '/app/restaurante/delivery'
     | '/app/restaurante/entregadores'
     | '/app/restaurante/menu'
+    | '/app/restaurante/pdv'
     | '/app/restaurante/mesas'
     | '/app/restaurante/pedidos'
     | '/app/restaurante/zonas'
@@ -1023,6 +1033,7 @@ export interface FileRouteTypes {
     | '/app/restaurante/delivery'
     | '/app/restaurante/entregadores'
     | '/app/restaurante/menu'
+    | '/app/restaurante/pdv'
     | '/app/restaurante/mesas'
     | '/app/restaurante/pedidos'
     | '/app/restaurante/zonas'
@@ -1117,6 +1128,7 @@ export interface FileRouteTypes {
     | '/app/restaurante/delivery'
     | '/app/restaurante/entregadores'
     | '/app/restaurante/menu'
+    | '/app/restaurante/pdv'
     | '/app/restaurante/mesas'
     | '/app/restaurante/pedidos'
     | '/app/restaurante/zonas'
@@ -1653,6 +1665,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRestauranteMenuRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/restaurante/pdv': {
+      id: '/app/restaurante/pdv'
+      path: '/restaurante/pdv'
+      fullPath: '/app/restaurante/pdv'
+      preLoaderRoute: typeof AppRestaurantePdvRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/restaurante/mesas': {
       id: '/app/restaurante/mesas'
       path: '/restaurante/mesas'
@@ -1954,6 +1973,7 @@ interface AppRouteChildren {
   AppRestauranteDeliveryRoute: typeof AppRestauranteDeliveryRoute
   AppRestauranteEntregadoresRoute: typeof AppRestauranteEntregadoresRoute
   AppRestauranteMenuRoute: typeof AppRestauranteMenuRoute
+  AppRestaurantePdvRoute: typeof AppRestaurantePdvRoute
   AppRestauranteMesasRoute: typeof AppRestauranteMesasRoute
   AppRestaurantePedidosRoute: typeof AppRestaurantePedidosRoute
   AppRestauranteZonasRoute: typeof AppRestauranteZonasRoute
@@ -2011,6 +2031,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRestauranteDeliveryRoute: AppRestauranteDeliveryRoute,
   AppRestauranteEntregadoresRoute: AppRestauranteEntregadoresRoute,
   AppRestauranteMenuRoute: AppRestauranteMenuRoute,
+  AppRestaurantePdvRoute: AppRestaurantePdvRoute,
   AppRestauranteMesasRoute: AppRestauranteMesasRoute,
   AppRestaurantePedidosRoute: AppRestaurantePedidosRoute,
   AppRestauranteZonasRoute: AppRestauranteZonasRoute,

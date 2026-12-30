@@ -80,6 +80,7 @@ export type NavContext = {
 export type NavResolution = { ready: boolean; groups: NavGroup[] };
 
 const RESTAURANT_ITEMS: NavItem[] = [
+  { to: "/app/restaurante/pdv", label: "PDV", icon: ShoppingCart, module: "restaurant_orders" },
   { to: "/app/restaurante/pedidos", label: "Pedidos", icon: ShoppingBag, module: "restaurant_orders" },
   { to: "/app/restaurante/mesas", label: "Mesas", icon: UtensilsCrossed, module: "restaurant_tables" },
   { to: "/app/restaurante/cozinha", label: "Cozinha", icon: ChefHat, module: "restaurant_kitchen" },
@@ -90,7 +91,13 @@ const RESTAURANT_ITEMS: NavItem[] = [
 ];
 
 /** Ecrãs do Restaurante já construídos (os outros continuam "Em breve" e fora do menu). */
-export const RESTAURANT_READY_PATHS = new Set<string>(["/app/restaurante/menu"]);
+export const RESTAURANT_READY_PATHS = new Set<string>([
+  "/app/restaurante/pdv",
+  "/app/restaurante/pedidos",
+  "/app/restaurante/menu",
+]);
+/** Ecrãs do Restaurante que o funcionário opera (Etapa 2): PDV e Pedidos. */
+const RESTAURANT_EMPLOYEE_PATHS = new Set<string>(["/app/restaurante/pdv", "/app/restaurante/pedidos"]);
 
 /** ADR-033 — Material de Construção. Itens só aparecem com o módulo ativo. */
 const BUILDING_MATERIALS_ITEMS: NavItem[] = [
@@ -203,6 +210,12 @@ function employeeGroups(employeeHasVehicle: boolean): NavGroup[] {
   ];
   // Lojas · Etapa 2: o funcionário opera PDV, Caixa e Vendas (só das lojas a que está vinculado — RLS/RPC).
   groups.push({ id: "lojas", label: "Loja", items: [...RETAIL_OPERATION_ITEMS] });
+  // 30/12/2026 — Restaurante · Etapa 2: o funcionário opera PDV e Pedidos (só com o módulo ativo).
+  groups.push({
+    id: "restaurante",
+    label: "Restaurante",
+    items: RESTAURANT_ITEMS.filter((i) => RESTAURANT_EMPLOYEE_PATHS.has(i.to)),
+  });
   // 15/12/2026: a Frota já não exige veículo associado — o funcionário escolhe
   // o carro em que está (veículos ativos da empresa). Só depende do módulo.
   void employeeHasVehicle;

@@ -1,0 +1,143 @@
+/**
+ * Restaurante · Etapa 2 — pedidos (30/12/2026).
+ * Leitura por RLS; toda a escrita passa pelos RPCs restaurant_order_* (SECURITY DEFINER).
+ */
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/lib/auth";
+import { mdb } from "./menu-api";
+import type { CartLine, OrderChannel, OrderStatus, PaymentMethod } from "./pos";
+import { toRpcItems } from "./pos";
+
+export const ORDERS_QK = "restaurant-orders";
+
+export type RestaurantOrder = {
+  id: string;
+  company_id: string;
+  day: string;
+  number: number;
+  channel: OrderChannel;
+  status: OrderStatus;
+  customer_name: string | null;
+  customer_phone: string | null;
+  delivery_address: string | null;
+  notes: string | null;
+  subtotal: number;
+  discount: number;
+  delivery_fee: number;
+  total: number;
+  payment_status: "pago" | "a_pagar";
+  payment_method: PaymentMethod | null;
+  paid_amount: number | null;
+  change_amount: number | null;
+  cancel_reason: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type RestaurantOrderItem = {
+  id: string;
+  order_id: string;
+  position: number;
+  name: string;
+  size_name: string | null;
+  half_name: string | null;
+  modifiers: { name: string; group?: string; price?: number }[];
+  notes: string | null;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const rpc = (fn: string, args: Record<string, unknown>) => (supabase.rpc as any)(fn, args);
+
+async function call<T = Record<string, unknown>>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await rpc(fn, args);
+  if (error) throw error;
+  return data as T;
+}
+
+export type CreateOrderInput = {
+  companyId: string;
+  lines: CartLine[];
+  order: {
+    channel: OrderChannel;
+    customer_name?: string;
+    customer_phone?: string;
+    delivery_address?: string;
+    notes?: string;
+    discount?: number;
+    delivery_fee?: number;
+  };
+  payment: { method: PaymentMethod; amount: number } | null;
+  idempotencyKey: string;
+};
+
+export function createOrder(i: CreateOrderInput) {
+  return call<{ order_id: string; number: number; total: number; change: number | null; idempotent_replay: boolean }>(
+    "restaurant_order_create",
+    {
+      _company_id: i.companyId,
+      _items: toRpcItems(i.lines),
+      _order: i.order,
+      _payment: i.payment,
+      _idempotency_key: i.idempotencyKey,
+    },
+  );
+}
+
+export const setOrderStatus = (orderId: string, status: OrderStatus) =>
+  call("restaurant_order_set_status", { _order_id: orderId, _status: status });
+export const payOrder = (orderId: string, payment: { method: PaymentMethod; amount: number }) =>
+  call<{ change: number | null }>("restaurant_order_pay", { _order_id: orderId, _payment: payment });
+export const cancelOrder = (orderId: string, reason: string) =>
+  call<{ was_paid: boolean }>("restaurant_order_cancel", { _order_id: orderId, _reason: reason });
+
+/** Pedidos das últimas 24 h e todos os que ainda não terminaram. Atualiza a cada 15 s. */
+export function useRecentOrders() {
+  const { currentCompanyId } = useAuth();
+  return useQuery({
+    queryKey: [ORDERS_QK, "recent", currentCompanyId],
+    enabled: !!currentCompanyId,
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { data, error } = await mdb("restaurant_orders")
+        .select("*")
+        .eq("company_id", currentCompanyId!)
+        .or(`created_at.gte.${since},status.in.(novo,em_preparo,pronto,saiu)`)
+        .order("created_at", { ascending: false })
+        .limit(300);
+      if (error) throw error;
+      return (data ?? []) as RestaurantOrder[];
+    },
+  });
+}
+
+export function useOrderItems(orderIds: string[]) {
+  const { currentCompanyId } = useAuth();
+  const key = [...orderIds].sort().join(",");
+  return useQuery({
+    queryKey: [ORDERS_QK, "items", currentCompanyId, key],
+    enabled: !!currentCompanyId && orderIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await mdb("restaurant_order_items")
+        .select("*")
+        .eq("company_id", currentCompanyId!)
+        .in("order_id", orderIds)
+        .order("position", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as RestaurantOrderItem[];
+    },
+  });
+}
+
+/** Mensagens claras para erros dos pedidos. */
+export function orderErrorMessage(err: unknown): string {
+  const e = err as { code?: string; message?: string } | null;
+  if (!e) return "Erro desconhecido";
+  if (/restaurant_order/.test(e.message ?? "") && /does not exist|Could not find/.test(e.message ?? ""))
+    return "Os pedidos ainda não foram ativados no banco de dados (falta aplicar o SQL da Etapa 2).";
+  return e.message || "Erro ao gravar";
+}
