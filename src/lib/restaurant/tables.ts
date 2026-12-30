@@ -91,3 +91,38 @@ export function tableProblem(t: { name: string; seats: string }): string | null 
   if (t.seats.trim() && (!/^\d+$/.test(t.seats.trim()) || Number(t.seats) < 1 || Number(t.seats) > 99)) return "Lugares: um número de 1 a 99.";
   return null;
 }
+
+/* ------------------------------------------------------- gerar várias mesas de uma vez */
+export const MAX_BULK_TABLES = 100;
+
+/** Próximo número livre para "<prefixo> N" (ex.: Mesa 1..Mesa 12 → 13). */
+export function nextTableNumber(existing: string[], prefix = "Mesa"): number {
+  const re = new RegExp(`^${prefix.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s+(\\d+)$`, "i");
+  return Math.max(0, ...existing.map((n) => Number(re.exec(n.trim())?.[1] ?? 0))) + 1;
+}
+
+/**
+ * Nomes "<prefixo> <início>" … para N mesas. Os nomes que já existem (sem
+ * diferenciar maiúsculas) são saltados e devolvidos em `skipped`, para nunca
+ * duplicar (o banco também tem índice único por empresa e nome).
+ */
+export function bulkTableNames(o: { prefix: string; start: number; count: number; existing: string[] }) {
+  const taken = new Set(o.existing.map((n) => n.trim().toLowerCase()));
+  const names: string[] = [];
+  const skipped: string[] = [];
+  for (let i = 0; i < o.count; i++) {
+    const name = `${o.prefix.trim()} ${o.start + i}`;
+    (taken.has(name.toLowerCase()) ? skipped : names).push(name);
+  }
+  return { names, skipped };
+}
+
+export function bulkTablesProblem(f: { prefix: string; start: string; count: string; seats: string }): string | null {
+  const isInt = (s: string) => /^\d+$/.test(s.trim());
+  if (!f.prefix.trim()) return "Indique o nome base (ex.: Mesa).";
+  if (f.prefix.trim().length > 30) return "O nome base pode ter no máximo 30 caracteres.";
+  if (!isInt(f.count) || Number(f.count) < 1 || Number(f.count) > MAX_BULK_TABLES) return `Quantidade: um número de 1 a ${MAX_BULK_TABLES}.`;
+  if (!isInt(f.start) || Number(f.start) < 1 || Number(f.start) > 9999) return "Começar em: um número de 1 a 9999.";
+  if (f.seats.trim() && (!isInt(f.seats) || Number(f.seats) < 1 || Number(f.seats) > 99)) return "Lugares: um número de 1 a 99.";
+  return null;
+}

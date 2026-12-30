@@ -134,3 +134,32 @@ describe("Restaurante · margem das janelas", () => {
     expect(read("src/components/ui/dialog.tsx")).toContain("px-4 py-4 sm:px-5 sm:py-5");
   });
 });
+
+describe("Restaurante · gerar várias mesas", () => {
+  const { bulkTableNames, bulkTablesProblem, nextTableNumber } = require("@/lib/restaurant/tables") as typeof import("@/lib/restaurant/tables");
+  test("próximo número livre por nome base", () => {
+    expect(nextTableNumber([])).toBe(1);
+    expect(nextTableNumber(["Mesa 1", "mesa 12", "Balcão", "Esplanada 3"])).toBe(13);
+    expect(nextTableNumber(["Mesa 1", "Esplanada 3"], "Esplanada")).toBe(4);
+  });
+  test("gera a sequência e salta nomes que já existem (sem duplicar)", () => {
+    const r = bulkTableNames({ prefix: "Mesa", start: 1, count: 5, existing: ["Mesa 2", "MESA 4"] });
+    expect(r.names).toEqual(["Mesa 1", "Mesa 3", "Mesa 5"]);
+    expect(r.skipped).toEqual(["Mesa 2", "Mesa 4"]);
+    expect(bulkTableNames({ prefix: " Esplanada ", start: 10, count: 2, existing: [] }).names).toEqual(["Esplanada 10", "Esplanada 11"]);
+  });
+  test("validação: quantidade 1..100, início, lugares, nome base", () => {
+    const ok = { prefix: "Mesa", start: "1", count: "10", seats: "4" };
+    expect(bulkTablesProblem(ok)).toBeNull();
+    expect(bulkTablesProblem({ ...ok, count: "0" })).toMatch(/Quantidade/);
+    expect(bulkTablesProblem({ ...ok, count: "101" })).toMatch(/Quantidade/);
+    expect(bulkTablesProblem({ ...ok, start: "x" })).toMatch(/Começar/);
+    expect(bulkTablesProblem({ ...ok, seats: "0" })).toMatch(/Lugares/);
+    expect(bulkTablesProblem({ ...ok, prefix: " " })).toMatch(/nome base/);
+  });
+  test("o ecrã usa um único insert para todas as mesas", () => {
+    const page = read("src/routes/app.restaurante.mesas.tsx");
+    expect(page).toContain("Gerar várias");
+    expect(page).toContain('mdb("restaurant_tables").insert(rows)');
+  });
+});

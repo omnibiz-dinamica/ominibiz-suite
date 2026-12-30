@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Armchair, Clock, Loader2, Pencil, Plus, Printer, Receipt, Settings2, Trash2, Users, X } from "lucide-react";
+import { Armchair, Clock, Layers, Loader2, Pencil, Plus, Printer, Receipt, Settings2, Trash2, Users, X } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { ModuleGuard } from "@/components/ModuleGuard";
 import { StateBox } from "@/components/retail/RetailShell";
@@ -46,7 +46,19 @@ import {
   useTables,
   type RestaurantOrder,
 } from "@/lib/restaurant/orders-api";
-import { billFor, paymentsSummary, splitEqual, tableProblem, tableTiles, type RestaurantTable, type TableSession } from "@/lib/restaurant/tables";
+import {
+  MAX_BULK_TABLES,
+  billFor,
+  bulkTableNames,
+  bulkTablesProblem,
+  nextTableNumber,
+  paymentsSummary,
+  splitEqual,
+  tableProblem,
+  tableTiles,
+  type RestaurantTable,
+  type TableSession,
+} from "@/lib/restaurant/tables";
 import { itemDetails } from "@/lib/restaurant/receipt";
 import { printTableBill } from "@/lib/restaurant/print";
 import { RESTAURANT_MODAL } from "@/components/restaurant/modal";
@@ -129,7 +141,7 @@ function TablesPage() {
       ) : tiles.length === 0 ? (
         <StateBox
           kind="empty"
-          text={isManager ? "Ainda não há mesas. Use “Gerir mesas” para criar as mesas da sala." : "Ainda não há mesas. Um gestor tem de as criar."}
+          text={isManager ? "Ainda não há mesas. Em “Gerir mesas” pode criar uma a uma ou gerar várias de uma vez." : "Ainda não há mesas. Um gestor tem de as criar."}
         />
       ) : (
         areas.map(([area, list]) => (
@@ -543,6 +555,7 @@ function ManageTablesDialog({ open, tables, onClose }: { open: boolean; tables: 
   const [form, setForm] = useState<TableForm | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<RestaurantTable | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const invalidate = () => qc.invalidateQueries({ queryKey: [ORDERS_QK] });
 
   const save = useMutation({
@@ -581,14 +594,11 @@ function ManageTablesDialog({ open, tables, onClose }: { open: boolean; tables: 
     setProblem(p);
     if (!p) save.mutate(form);
   };
-  const nextName = () => {
-    const nums = tables.map((t) => Number(/^mesa\s+(\d+)$/i.exec(t.name.trim())?.[1] ?? 0));
-    return `Mesa ${Math.max(0, ...nums) + 1}`;
-  };
+  const nextName = () => `Mesa ${nextTableNumber(tables.map((t) => t.name))}`;
 
   return (
     <>
-      <Dialog open={open && !form} onOpenChange={(o) => !o && onClose()}>
+      <Dialog open={open && !form && !bulkOpen} onOpenChange={(o) => !o && onClose()}>
         <DialogContent className={cn(RESTAURANT_MODAL, "sm:max-w-lg")}>
           <DialogHeader>
             <DialogTitle>Gerir mesas</DialogTitle>
@@ -638,6 +648,9 @@ function ManageTablesDialog({ open, tables, onClose }: { open: boolean; tables: 
           <DialogFooter>
             <Button variant="outline" onClick={onClose}>
               Fechar
+            </Button>
+            <Button variant="outline" onClick={() => setBulkOpen(true)}>
+              <Layers className="mr-1 h-4 w-4" /> Gerar várias
             </Button>
             <Button
               onClick={() => {
@@ -690,6 +703,8 @@ function ManageTablesDialog({ open, tables, onClose }: { open: boolean; tables: 
         </DialogContent>
       </Dialog>
 
+      {open && bulkOpen && <BulkTablesDialog tables={tables} onClose={() => setBulkOpen(false)} />}
+
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent className={RESTAURANT_MODAL}>
           <AlertDialogHeader>
@@ -703,5 +718,127 @@ function ManageTablesDialog({ open, tables, onClose }: { open: boolean; tables: 
         </AlertDialogContent>
       </AlertDialog>
     </>
+  );
+}
+
+/* ------------------------------------------------------------------ gerar várias mesas */
+function BulkTablesDialog({ tables, onClose }: { tables: RestaurantTable[]; onClose: () => void }) {
+  const { currentCompanyId } = useAuth();
+  const qc = useQueryClient();
+  const [f, setF] = useState(() => ({
+    prefix: "Mesa",
+    count: "10",
+    start: String(nextTableNumber(tables.map((t) => t.name))),
+    seats: "4",
+    area: tables.at(-1)?.area ?? "",
+  }));
+  const [error, setError] = useState<string | null>(null);
+  const problem = bulkTablesProblem(f);
+  const plan = problem
+    ? null
+    : bulkTableNames({ prefix: f.prefix, start: Number(f.start), count: Number(f.count), existing: tables.map((t) => t.name) });
+  const set = (patch: Partial<typeof f>) => {
+    setF((cur) => {
+      const next = { ...cur, ...patch };
+      // Mudou o nome base: sugere o próximo número livre desse nome.
+      if (patch.prefix !== undefined) next.start = String(nextTableNumber(tables.map((t) => t.name), patch.prefix || "Mesa"));
+      return next;
+    });
+    setError(null);
+  };
+  const create = useMutation({
+    mutationFn: async () => {
+      if (!plan || plan.names.length === 0) throw new Error("Não há mesas novas para criar: todos esses nomes já existem.");
+      const base = Math.max(0, ...tables.map((t) => t.sort_order));
+      const rows = plan.names.map((name, i) => ({
+        company_id: currentCompanyId,
+        name,
+        seats: f.seats.trim() ? Number(f.seats) : null,
+        area: f.area.trim() || null,
+        active: true,
+        sort_order: base + i + 1,
+      }));
+      // Um único insert: ou entram todas ou nenhuma (o índice único impede nomes repetidos).
+      const { error } = await mdb("restaurant_tables").insert(rows);
+      if (error) throw error;
+      return rows.length;
+    },
+    onSuccess: (n) => {
+      toast.success(`${n} mesa${n === 1 ? "" : "s"} criada${n === 1 ? "" : "s"}`);
+      qc.invalidateQueries({ queryKey: [ORDERS_QK] });
+      onClose();
+    },
+    onError: (e) => setError(tableErrorMessage(e)),
+  });
+  const first = plan?.names[0];
+  const last = plan?.names.at(-1);
+  return (
+    <Dialog open onOpenChange={(o) => !o && !create.isPending && onClose()}>
+      <DialogContent size="sm" className={RESTAURANT_MODAL}>
+        <DialogHeader>
+          <DialogTitle>Gerar várias mesas</DialogTitle>
+          <DialogDescription>Cria de uma vez mesas numeradas em sequência.</DialogDescription>
+        </DialogHeader>
+        <ModalBody className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="bulk-qtd">Quantidade</Label>
+              <Input id="bulk-qtd" inputMode="numeric" className="h-11" value={f.count} onChange={(e) => set({ count: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="bulk-inicio">Começar no número</Label>
+              <Input id="bulk-inicio" inputMode="numeric" className="h-11" value={f.start} onChange={(e) => set({ start: e.target.value })} />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="bulk-nome">Nome base</Label>
+            <Input id="bulk-nome" className="h-11" maxLength={30} value={f.prefix} onChange={(e) => set({ prefix: e.target.value })} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="bulk-lugares">Lugares (cada)</Label>
+              <Input id="bulk-lugares" inputMode="numeric" className="h-11" value={f.seats} onChange={(e) => set({ seats: e.target.value })} />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="bulk-area">Área</Label>
+              <Input id="bulk-area" className="h-11" placeholder="Sala, Esplanada…" maxLength={40} value={f.area} onChange={(e) => set({ area: e.target.value })} />
+            </div>
+          </div>
+          {plan && (
+            <div className="rounded-lg bg-surface-muted p-3 text-sm">
+              {plan.names.length > 0 ? (
+                <p>
+                  Vai criar <strong>{plan.names.length}</strong> mesa{plan.names.length === 1 ? "" : "s"}
+                  {plan.names.length === 1 ? `: ${first}` : `: de ${first} a ${last}`}.
+                </p>
+              ) : (
+                <p>Todos esses nomes já existem. Mude o número inicial.</p>
+              )}
+              {plan.skipped.length > 0 && (
+                <p className="mt-1 text-muted-foreground">
+                  Já existe{plan.skipped.length === 1 ? "" : "m"} e fica{plan.skipped.length === 1 ? "" : "m"} de fora: {plan.skipped.slice(0, 6).join(", ")}
+                  {plan.skipped.length > 6 ? ` e mais ${plan.skipped.length - 6}` : ""}.
+                </p>
+              )}
+            </div>
+          )}
+          {(error || problem) && (
+            <p role="alert" className="text-sm text-destructive">
+              {error || problem}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">Máximo de {MAX_BULK_TABLES} mesas de cada vez. Pode editar cada mesa depois.</p>
+        </ModalBody>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose} disabled={create.isPending}>
+            Voltar
+          </Button>
+          <Button className="h-11" disabled={!!problem || !plan?.names.length || create.isPending} onClick={() => create.mutate()}>
+            {create.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />} Criar {plan?.names.length ?? ""} mesa
+            {plan?.names.length === 1 ? "" : "s"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
