@@ -248,7 +248,7 @@ export const MODULE_CATALOG: Record<
   },
   restaurant_menu: {
     label: "Restaurante · Menu",
-    description: "Cardapio, categorias e itens.",
+    description: "Cardápio com fotos, tamanhos, pizza meio a meio e extras.",
     addonMonthly: 0,
     included: false,
   },
@@ -260,7 +260,7 @@ export const MODULE_CATALOG: Record<
   },
   restaurant_orders: {
     label: "Restaurante · Pedidos",
-    description: "Pedidos de balcao, mesa e delivery.",
+    description: "PDV touch com fotos e pedidos de balcão, para levar e entrega (precisa do Menu).",
     addonMonthly: 0,
     included: false,
   },
@@ -424,6 +424,9 @@ export const BUILDING_MATERIALS_ROUTE_MODULES: Array<{ prefix: string; module: M
 /** ADR-028 / ADR-033 — agrupamento dos módulos por aba na configuração da empresa (UI). */
 export type ModuleTabKey = "general" | "cleaning" | "restaurant" | "building_materials" | "hospitality" | "auto_repair";
 
+/** Módulos do Restaurante já construídos e que o Super Admin pode ligar (30/12/2026). */
+export const RESTAURANT_READY_MODULES: ModuleKey[] = ["restaurant_menu", "restaurant_orders"];
+
 export const MODULE_TABS: Array<{
   key: ModuleTabKey;
   label: string;
@@ -481,12 +484,16 @@ export const MODULE_TABS: Array<{
   },
   { key: "hospitality", label: "Hotelaria", vertical: "hospitality", modules: [] },
   { key: "auto_repair", label: "Oficina", vertical: "auto_repair", modules: [] },
-].filter((t) => t.key === "general" || t.key === "cleaning") as Array<{
+]
+  // Ramos não-limpeza ocultos de momento (decisão 2026-09-28). Exceção 30/12/2026:
+  // a aba Restaurante volta só com os módulos já construídos (Menu e Pedidos/PDV).
+  .filter((t) => t.key === "general" || t.key === "cleaning" || t.key === "restaurant")
+  .map((t) => (t.key === "restaurant" ? { ...t, modules: t.modules.filter((m) => RESTAURANT_READY_MODULES.includes(m)) } : t)) as Array<{
   key: ModuleTabKey;
   label: string;
   vertical: BusinessVertical | null;
   modules: ModuleKey[];
-}>; // Ramos não-limpeza ocultos de momento (decisão 2026-09-28).
+}>;
 
 export const ROUTE_MODULES: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: "/app/tarefas", module: "tasks" },

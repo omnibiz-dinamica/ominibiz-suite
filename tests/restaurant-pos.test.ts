@@ -18,7 +18,7 @@ import {
   type MenuData,
 } from "@/lib/restaurant/pos";
 import { canCancelOrder, filterOrders, ordersSummary } from "@/lib/restaurant/orders-view";
-import { ROUTE_MODULES } from "@/lib/locale";
+import { MODULE_TABS, ROUTE_MODULES } from "@/lib/locale";
 import { resolveAvailableNavigation, type NavContext } from "@/lib/navigation";
 
 const C = "c";
@@ -157,6 +157,10 @@ describe("Restaurante · PDV — não afeta o sistema atual", () => {
     expect(group(on)?.items.map((i) => i.to)).toEqual(["/app/restaurante/pdv", "/app/restaurante/pedidos"]);
     const lojas = resolveAvailableNavigation(on).groups.find((g) => g.id === "lojas");
     expect(lojas?.items.map((i) => i.to)).toContain("/app/lojas/pdv");
+  });
+  test("Super Admin consegue ligar só os módulos prontos do Restaurante; outros ramos continuam ocultos", () => {
+    expect(MODULE_TABS.map((t) => t.key)).toEqual(["general", "cleaning", "restaurant"]);
+    expect(MODULE_TABS.find((t) => t.key === "restaurant")?.modules).toEqual(["restaurant_menu", "restaurant_orders"]);
   });
   test("rotas protegidas pelo módulo de pedidos", () => {
     expect(ROUTE_MODULES.find((r) => r.prefix === "/app/restaurante/pdv")?.module).toBe("restaurant_orders");
