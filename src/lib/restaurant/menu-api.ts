@@ -87,7 +87,7 @@ export type SaveItemInput = {
   existing: MenuItem | null;
   existingSizes: MenuSize[];
   existingGroupIds: string[];
-  form: MenuItemForm & { category_id: string | null; active: boolean; sizes: { id?: string; name: string; price: string }[] };
+  form: Omit<MenuItemForm, "sizes"> & { category_id: string | null; active: boolean; sizes: { id?: string; name: string; price: string }[] };
   groupIds: string[];
   photo: { file: File | null; remove: boolean };
 };
