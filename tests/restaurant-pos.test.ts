@@ -198,7 +198,8 @@ describe("Restaurante · correções do teste real (30/12/2026)", () => {
   test("janelas simples usam ModalBody (margens) — categoria, receber, cancelar e sucesso", () => {
     expect(read("src/routes/app.restaurante.menu.tsx")).toContain('<ModalBody className="space-y-4">');
     const ped = read("src/routes/app.restaurante.pedidos.tsx");
-    expect(ped.match(/<ModalBody/g)?.length).toBe(2);
+    expect(ped.match(/<ModalBody/g)?.length).toBe(1); // Cancelar (Receber passou para PayDialog)
+    expect(read("src/components/restaurant/PayDialog.tsx")).toContain("<ModalBody");
     expect(read("src/routes/app.restaurante.pdv.tsx")).toContain("<ModalBody");
   });
   test("carrinho do PDV cabe no ecrã (botão Cobrar visível) e o X do painel não tapa o Limpar", () => {

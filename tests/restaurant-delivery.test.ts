@@ -96,6 +96,13 @@ describe("Restaurante · Delivery", () => {
       expect(src).not.toContain("ComingSoon");
     }
   });
+  test("Delivery: receber no próprio quadro e texto para entregas sem horas (teste real 30/12)", () => {
+    const src = readFileSync("src/routes/app.restaurante.delivery.tsx", "utf8");
+    expect(src).toContain("<PayDialog");
+    expect(src).toContain("Entregue (sem horas registadas)");
+    expect(readFileSync("src/routes/app.restaurante.pedidos.tsx", "utf8")).toContain('from "@/components/restaurant/PayDialog"');
+    expect(readFileSync("src/components/restaurant/PayDialog.tsx", "utf8")).toContain("export function PayDialog");
+  });
   test("SQL da Etapa 4: guardas, cópia da função e desfazer protegido", () => {
     const sql = readFileSync("docs/sql/restaurante_etapa4_entregas_20261230_aplicar.sql", "utf8");
     const code = sql.replace(/--.*$/gm, "");

@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Bike, CheckCircle2, ChefHat, Clock, Loader2, MapPin, Navigation, Phone, Truck } from "lucide-react";
+import { Banknote, Bike, CheckCircle2, ChefHat, Clock, Loader2, MapPin, Navigation, Phone, Truck } from "lucide-react";
 import { RoleGuard } from "@/components/RoleGuard";
 import { ModuleGuard } from "@/components/ModuleGuard";
 import { StateBox } from "@/components/retail/RetailShell";
 import { CourierSelect } from "@/components/restaurant/CourierSelect";
+import { PayDialog } from "@/components/restaurant/PayDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,7 @@ import {
   useRecentOrders,
   type RestaurantOrder,
 } from "@/lib/restaurant/orders-api";
-import { PAYMENT_LABEL, type OrderStatus } from "@/lib/restaurant/pos";
+import { PAYMENT_LABEL, paymentMethodsFor, type OrderStatus } from "@/lib/restaurant/pos";
 import { deliveryBoard, deliveryMinutes, mapsUrl } from "@/lib/restaurant/delivery";
 import { elapsedMinutes, formatElapsed } from "@/lib/restaurant/kitchen";
 
@@ -52,6 +53,7 @@ function DeliveryPage() {
   const withCouriers = hasModule("restaurant_couriers");
   const board = deliveryBoard(orders.data ?? []);
   const [now, setNow] = useState(() => Date.now());
+  const [paying, setPaying] = useState<RestaurantOrder | null>(null);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
@@ -110,7 +112,9 @@ function DeliveryPage() {
         <p className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
           <Clock className="h-3.5 w-3.5" />
           {col === "delivered"
-            ? `Saiu ${time(o.dispatched_at)} · entregue ${time(o.delivered_at)}${mins !== null ? ` (${mins} min)` : ""}`
+            ? o.dispatched_at || o.delivered_at
+              ? `Saiu ${time(o.dispatched_at)} · entregue ${time(o.delivered_at)}${mins !== null ? ` (${mins} min)` : ""}`
+              : "Entregue (sem horas registadas)"
             : col === "onRoute"
               ? `Saiu às ${time(o.dispatched_at)} · há ${formatElapsed(elapsedMinutes(o.dispatched_at ?? o.created_at, now))}`
               : `Pedido há ${formatElapsed(elapsedMinutes(o.created_at, now))}`}
@@ -141,7 +145,11 @@ function DeliveryPage() {
             <CheckCircle2 className="mr-1 h-4 w-4" /> Entregue
           </Button>
         )}
-        {col === "onRoute" && unpaid && <p className="text-xs text-amber-900">Cobrar ao cliente e registar o pagamento em Pedidos › Receber.</p>}
+        {(col === "onRoute" || col === "ready") && unpaid && (
+          <Button variant="outline" className="h-12 w-full" onClick={() => setPaying(o)}>
+            <Banknote className="mr-1 h-4 w-4" /> Receber {money(Number(o.total))}
+          </Button>
+        )}
       </li>
     );
   };
@@ -179,6 +187,7 @@ function DeliveryPage() {
           ))}
         </div>
       )}
+      <PayDialog order={paying} methods={paymentMethodsFor(company.country)} money={money} onClose={() => setPaying(null)} onDone={invalidate} />
     </div>
   );
 }
