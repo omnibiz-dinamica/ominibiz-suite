@@ -89,6 +89,9 @@ const RESTAURANT_ITEMS: NavItem[] = [
   { to: "/app/restaurante/zonas", label: "Zonas de Entrega", icon: MapPin, module: "restaurant_delivery_zones" },
 ];
 
+/** Ecrãs do Restaurante já construídos (os outros continuam "Em breve" e fora do menu). */
+export const RESTAURANT_READY_PATHS = new Set<string>(["/app/restaurante/menu"]);
+
 /** ADR-033 — Material de Construção. Itens só aparecem com o módulo ativo. */
 const BUILDING_MATERIALS_ITEMS: NavItem[] = [
   {
@@ -329,7 +332,14 @@ function managerGroups(args: { superAdminOperating: boolean; vertical: BusinessV
   void verticalGroup;
   void materialsGroup;
   void vertical;
-  const groups = [...general];
+  // 30/12/2026 — Restaurante · Etapa 1: só o Menu já está pronto. Aparece apenas nas
+  // empresas com o módulo "restaurant_menu" ativo (o filtro por módulo remove o grupo vazio).
+  const restaurantReady: NavGroup = {
+    id: "restaurante",
+    label: "Restaurante & Delivery",
+    items: RESTAURANT_ITEMS.filter((i) => RESTAURANT_READY_PATHS.has(i.to)),
+  };
+  const groups = [...general, restaurantReady];
 
   if (superAdminOperating) {
     groups.push({

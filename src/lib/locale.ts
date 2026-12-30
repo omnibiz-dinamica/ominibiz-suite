@@ -505,6 +505,8 @@ export const ROUTE_MODULES: Array<{ prefix: string; module: ModuleKey }> = [
   { prefix: "/app/notas", module: "notes" },
   { prefix: "/app/suporte", module: "support" },
   { prefix: "/app/lojas", module: "retail_core" },
+  // 30/12/2026 — Restaurante · Etapa 1: o Menu já existe; acesso direto exige o módulo.
+  { prefix: "/app/restaurante/menu", module: "restaurant_menu" },
 ];
 
 export const RESTAURANT_ROUTE_MODULES: Array<{ prefix: string; module: ModuleKey }> = [
